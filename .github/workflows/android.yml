@@ -1,0 +1,61 @@
+name: Gerar APK do Ciclo Vivo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Copiar o jogo para o projeto Android
+        run: npx cap sync android
+
+      - name: Preparar chave de assinatura (se configurada)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CV_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ciclovivo.jks"
+            echo "CV_KEYSTORE_PATH=$RUNNER_TEMP/ciclovivo.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Compilar APK
+        working-directory: android
+        env:
+          CV_KEYSTORE_PASSWORD: ${{ secrets.CV_KEYSTORE_PASSWORD }}
+          CV_KEY_ALIAS: ${{ secrets.CV_KEY_ALIAS }}
+          CV_KEY_PASSWORD: ${{ secrets.CV_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$CV_KEYSTORE_PATH" ]; then
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../ciclo-vivo.apk
+          else
+            echo "::warning::Sem chave configurada: gerando APK de teste (debug)."
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../ciclo-vivo-teste.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ciclo-vivo-apk
+          path: ciclo-vivo*.apk

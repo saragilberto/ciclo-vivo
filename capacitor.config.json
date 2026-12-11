@@ -1,0 +1,6 @@
+{
+  "appId": "br.com.ciclovivo.app",
+  "appName": "Ciclo Vivo",
+  "webDir": "www",
+  "android": { "backgroundColor": "#12291f" }
+}

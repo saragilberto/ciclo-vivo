@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12291f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ciclo Vivo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Ciclo Vivo — programe a regeneração</title>
+<style>
+@font-face{font-family:Fredoka;font-weight:600;font-display:swap;src:url(fonts/fredoka-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2")}
+:root{
+  --bg:#12291f; --bg2:#1b3a2c; --card:#f4efe3; --ink:#1f2a24; --muted:#5f6b63;
+  --leaf:#3fa35b; --leaf-d:#2b7a42; --sun:#f2b632; --fire:#e2552d; --water:#3d8fd1;
+  --soil:#b8875a; --soil-d:#9a6c43; --ash:#8a8580; --grass:#d9c36a; --rock:#6c6f73; --river:#2f7fc0;
+  --mov:#3d7fd1; --act:#2f9e57; --ctl:#e08a1e; --sen:#8a55c9; --fn:#d14f8f;
+  --r:14px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 50% -200px,#2a5a41 0%,var(--bg) 60%)}
+.wrap{max-width:980px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+html,body{overscroll-behavior:none}
+header{display:flex;align-items:center;gap:10px;color:#eaf3ec;flex-wrap:wrap}
+.logo{font-family:Fredoka,system-ui;font-size:26px;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+.logo span{color:var(--sun)}
+.savebtn{margin-left:auto}.mode{display:flex;background:#0c1f17;border-radius:999px;padding:3px}
+.mode button{border:0;background:transparent;color:#cfe3d6;padding:7px 12px;border-radius:999px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
+.mode button.on{background:var(--sun);color:#2b2205}
+.levels{display:flex;gap:6px;margin:12px 0;overflow-x:auto;padding-bottom:4px}
+.lv{flex:0 0 auto;border:0;border-radius:12px;background:#244a37;color:#eaf3ec;padding:6px 10px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer;text-align:center;min-width:52px}
+.lv small{display:block;font-size:10px;color:var(--sun);letter-spacing:1px;min-height:12px}
+.lv.on{background:var(--card);color:var(--ink)}
+.lv.lock{opacity:.45}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:820px){.grid2{grid-template-columns:420px 1fr}}
+.card{background:var(--card);border-radius:var(--r);padding:12px;box-shadow:0 6px 24px #0004}
+.title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.title h2{font-family:Fredoka,system-ui;margin:0;font-size:21px}
+.badge{font:700 11px Nunito,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.8px;background:#e3dac4;color:#6b5a2c;padding:3px 8px;border-radius:999px}
+.goals{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.goal{background:#fff;border-radius:10px;padding:4px 8px;font-size:13px;font-weight:700;border:1px solid #e6dfcd}
+.goal.bad{border-color:var(--fire);color:var(--fire)}
+.tip{font-size:13px;color:var(--muted);background:#fffaf0;border-left:4px solid var(--sun);padding:6px 8px;border-radius:6px}
+.board{position:relative;margin:10px auto 0;display:grid;gap:3px;background:#2b2118;padding:6px;border-radius:12px;max-width:400px}
+.t{position:relative;aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,5.4vw,28px);transition:background .25s}
+.t.c-dot{background:var(--soil)} .t.c-g{background:var(--grass)} .t.c-a{background:var(--ash)}
+.t.c-w{background:var(--river);background-image:repeating-linear-gradient(135deg,#fff2 0 6px,#0000 6px 14px)}
+.t.c-r{background:var(--rock)} .t.c-s{background:var(--soil-d)} .t.c-T{background:#3c7a46} .t.c-F{background:#6b2a17}
+.t.wet::after{content:"";position:absolute;inset:0;border-radius:7px;box-shadow:inset 0 0 0 3px #7cc4ff;background:#7cc4ff33}
+.t.moist::before{content:"";position:absolute;right:4px;bottom:4px;width:6px;height:6px;border-radius:50%;background:#bfe3ff;opacity:.85}
+.t.F span{animation:flick .4s infinite alternate}
+@keyframes flick{from{transform:scale(1)}to{transform:scale(1.15) rotate(-4deg)}}
+.bot{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;transition:left .22s,top .22s;pointer-events:none}
+.bot .face{font-size:clamp(18px,6vw,30px);filter:drop-shadow(0 2px 2px #0007)}
+.bot .arr{position:absolute;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid var(--sun);top:-2px;transition:transform .2s;transform-origin:50% 230%}
+.status{min-height:22px;font-size:13px;margin-top:8px;text-align:center;color:var(--muted);font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:11px;color:var(--muted);margin-top:8px;justify-content:center}
+.tabs{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.tab{border:0;border-radius:10px;padding:6px 12px;font:700 13px Nunito,system-ui,sans-serif;background:#e6dfcd;cursor:pointer}
+.tab.on{background:var(--ink);color:#fff}
+.count{margin-left:auto;font-size:13px;font-weight:700}
+.count.bad{color:var(--fire)}
+.prog{min-height:120px;background:#fff;border:2px dashed #d8cfb8;border-radius:12px;padding:8px}
+.prog.target{border-color:var(--sun);border-style:solid}
+.empty{color:#a49c87;font-size:13px;text-align:center;padding:24px 0}
+.blk{display:flex;align-items:center;gap:6px;color:#fff;border-radius:10px;padding:6px 8px;margin:4px 0;font-weight:700;font-size:14px;position:relative}
+.blk.hl{outline:3px solid var(--sun);outline-offset:1px}
+.blk .x{margin-left:auto;border:0;background:#0003;color:#fff;border-radius:7px;width:26px;height:26px;font-size:14px;cursor:pointer}
+.mov{background:var(--mov)} .act{background:var(--act)} .ctl{background:var(--ctl)} .sen{background:var(--sen)} .fn{background:var(--fn)}
+.cont{border-radius:10px;margin:4px 0;overflow:hidden}
+.cont>.blk{margin:0;border-radius:10px 10px 0 0;cursor:pointer}
+.cont .inner{border-left:10px solid;padding:4px 6px 4px 8px;background:#faf7ef;min-height:34px;border-radius:0 0 0 10px}
+.cont.ctlc .inner{border-color:var(--ctl)} .cont.senc .inner{border-color:var(--sen)}
+.cont.target .inner{background:#fff3cf;box-shadow:inset 0 0 0 2px var(--sun)}
+.inner .empty{padding:6px 0;font-size:12px}
+.stepper{display:flex;align-items:center;gap:2px;background:#0002;border-radius:8px}
+.stepper button{border:0;background:transparent;color:#fff;font:700 16px Nunito,system-ui,sans-serif;width:26px;height:26px;cursor:pointer}
+.blk select{border:0;border-radius:7px;font:700 12px Nunito,system-ui,sans-serif;padding:4px;max-width:150px}
+.hint-target{font-size:11px;color:var(--muted);margin:6px 2px 0}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pal{border:0;color:#fff;border-radius:10px;padding:9px 11px;font:700 14px Nunito,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 0 #0003}
+.pal:active{transform:translateY(1px)}
+.ctrls{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:12px;padding:11px 14px;font:700 15px Nunito,system-ui,sans-serif;cursor:pointer}
+.go{background:var(--leaf);color:#fff;flex:1;min-width:120px}
+.go:disabled{background:#9bb9a3}
+.sec{background:#e6dfcd;color:var(--ink)}
+pre.code{background:#13201a;color:#c8f1d4;border-radius:12px;padding:10px;font-size:12.5px;overflow:auto;margin:10px 0 0;line-height:1.45}
+pre.code .k{color:var(--sun)}
+.codehead{font-size:12px;font-weight:700;color:var(--muted);margin-top:10px}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.show{display:flex}
+.mbox{background:var(--card);border-radius:18px;padding:18px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 40px #0008}
+.mbox h3{font-family:Fredoka,system-ui;font-size:24px;margin:4px 0}
+.stars{font-size:34px;letter-spacing:4px}
+.stars .off{opacity:.2}
+.eco{background:#e8f4e9;border-radius:10px;padding:8px;font-size:13px;margin:10px 0;text-align:left}
+.foot{color:#9fbfac;font-size:12px;text-align:center;margin-top:18px}
+.savebtn{border:0;background:#0c1f17;color:#eaf3ec;border-radius:999px;padding:7px 12px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
+.savecode{font:700 26px Fredoka,ui-monospace,monospace;letter-spacing:3px;background:#fff;border:2px dashed var(--leaf);border-radius:12px;padding:10px;margin:8px 0;user-select:all}
+.mbox input{width:100%;font:700 18px ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;padding:10px;border-radius:10px;border:2px solid #d8cfb8;text-align:center}
+.mbox .small{font-size:12px;color:var(--muted)}
+.mbox .col{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.mbox .col .btn{width:100%}
+.mini{font-size:12px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🌱 Ciclo <span>Vivo</span></div>
+    <button class="savebtn" id="saveBtn" title="Salvar ou carregar progresso">💾 Progresso</button>
+    <div class="mode" role="tablist" aria-label="Modo">
+      <button id="mExp" class="on">🧭 Explorador</button>
+      <button id="mEng">⚙️ Engenheiro</button>
+    </div>
+  </header>
+  <div class="levels" id="levels"></div>
+
+  <div class="grid2">
+    <section class="card">
+      <div class="title"><h2 id="lvName"></h2><span class="badge" id="lvConcept"></span></div>
+      <div class="goals" id="goals"></div>
+      <div class="tip" id="tip"></div>
+      <div class="board" id="board"></div>
+      <div class="status" id="status"></div>
+      <div class="legend">
+        <span>🟫 solo</span><span>🌾 capim seco</span><span>⬜ cinza fértil</span><span>🌊 rio</span><span>🔵 úmido</span><span>💧 molhado</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <button class="tab on" id="tMain">Principal</button>
+        <button class="tab" id="tF1">🧩 F1</button>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="prog" id="prog"></div>
+      <div class="hint-target" id="hintTarget"></div>
+      <div class="palette" id="palette"></div>
+      <div class="ctrls">
+        <button class="btn go" id="run">▶ Executar</button>
+        <button class="btn sec" id="speed">1×</button>
+        <button class="btn sec" id="undo" title="Desfazer">↶</button>
+        <button class="btn sec" id="clear" title="Limpar">🗑</button>
+      </div>
+      <div id="codeWrap">
+        <div class="codehead">Seu programa em Python:</div>
+        <pre class="code" id="code"></pre>
+      </div>
+    </section>
+  </div>
+  <div class="foot">Ciclo Vivo · versão 1.0 · funciona sem internet</div>
+</div>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+// Ciclo Vivo — motor determinístico (mesmo código roda no navegador e no servidor)
+(function (root) {
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N L S O
+  const MAX_STEPS = 800, MAX_DEPTH = 24;
+
+  const LEVELS = [
+    { id: 1, nome: 'Primeiro broto', conceito: 'Sequência',
+      eco: 'Mudas perto do rio encontram água no solo e sobrevivem.',
+      dica: 'Ande até a margem do rio e plante.',
+      grid: ['~~~~~~~', '.......', '.......', '.......'],
+      robot: { x: 1, y: 3, d: 0 }, seeds: 2, water: 0, goal: 1, max: 6, par: 3, blocks: ['A', 'E', 'D', 'P'] },
+    { id: 2, nome: 'Mata ciliar', conceito: 'Repetição',
+      eco: 'A mata ciliar protege as margens contra erosão e mantém o rio limpo.',
+      dica: 'Plantar e andar, várias vezes… existe um bloco que repete.',
+      grid: ['~~~~~~~', '.......', '.......'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 7, water: 0, goal: 7, max: 5, par: 3, blocks: ['A', 'E', 'D', 'P', 'R'] },
+    { id: 3, nome: 'Gota a gota', conceito: 'Otimização',
+      eco: 'Longe do rio o solo seca. Cada rega molha o seu chão e o da frente.',
+      dica: 'Você só tem 2 regas para 4 mudas. Onde regar rende mais?',
+      grid: ['.......', '.......', '.......'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 4, water: 2, goal: 4, max: 8, par: 6, blocks: ['A', 'E', 'D', 'P', 'G', 'R'] },
+    { id: 4, nome: 'Duas margens', conceito: 'Laços aninhados',
+      eco: 'Rios largos precisam de mata nas duas margens.',
+      dica: 'Um padrão dentro de outro padrão: repetir dentro de repetir.',
+      grid: ['~~~~~', '.....', '.....', '.....', '~~~~~'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 10, water: 0, goal: 10, max: 10, par: 8, blocks: ['A', 'E', 'D', 'P', 'R'] },
+    { id: 5, nome: 'Rio interrompido', conceito: 'Condicional',
+      eco: 'Onde o rio some (assoreamento), o solo fica seco.',
+      dica: 'Use o sensor: SE o solo estiver seco, regue.',
+      grid: ['~~.~~.~', '.......', '#######'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 7, water: 2, goal: 7, max: 7, par: 5, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S'] },
+    { id: 6, nome: 'Aceiro', conceito: 'Tempo e ordem',
+      eco: 'Aceiro é uma faixa sem combustível ou úmida que impede o fogo de avançar.',
+      dica: 'O fogo avança a cada 2 ações. Molhe a coluna de capim antes que ele chegue.',
+      grid: ['FggTT', 'FggTT', 'FggTT', 'FggTT'],
+      robot: { x: 2, y: 3, d: 0 }, seeds: 0, water: 2, goal: 8, max: 6, par: 4, fireEvery: 2, blocks: ['A', 'E', 'D', 'G', 'R', 'S'] },
+    { id: 7, nome: 'Depois das cinzas', conceito: 'Funções',
+      eco: 'A cinza é fértil: a floresta volta por sucessão ecológica, se houver água.',
+      dica: 'A mesma tarefa em três fileiras: guarde-a em F1 e chame F1.',
+      grid: ['TTTTT', 'aaaaa', 'aaaaa', 'aaaaa', '~~~~~'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 15, water: 3, goal: 20, max: 16, par: 14, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S', 'F'] },
+    { id: 8, nome: 'Frente de fogo', conceito: 'Tudo junto',
+      eco: 'Prevenir o fogo antes de plantar protege o investimento na restauração.',
+      dica: 'Primeiro o aceiro, depois o plantio. O fogo avança a cada 4 ações.',
+      grid: ['~~~~~~', '......', 'gggggg', 'gggggg', 'FFFFFF'],
+      robot: { x: 0, y: 2, d: 1 }, seeds: 6, water: 3, goal: 6, max: 12, par: 10, fireEvery: 4, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S', 'F'] },
+  ];
+
+  const CONDS = {
+    seco: 'solo seco aqui', fogo: 'fogo à frente', livre: 'caminho livre', plantavel: 'dá pra plantar aqui'
+  };
+
+  function countBlocks(list) {
+    let n = 0;
+    for (const b of list || []) { n++; if (b.body) n += countBlocks(b.body); }
+    return n;
+  }
+
+  function run(level, main, f1, opts) {
+    opts = opts || {};
+    const H = level.grid.length, W = level.grid[0].length;
+    const g = level.grid.map(r => r.split(''));
+    const wet = new Set();
+    const r = { x: level.robot.x, y: level.robot.y, d: level.robot.d };
+    let seeds = level.seeds, water = level.water, actions = 0, steps = 0, error = null;
+    const frames = [];
+    const K = (x, y) => y * W + x;
+    const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    const at = (x, y) => (inb(x, y) ? g[y][x] : '#');
+    const front = () => [r.x + DIRS[r.d][0], r.y + DIRS[r.d][1]];
+    const passable = c => c !== '~' && c !== '#' && c !== 'F';
+    const neigh = (x, y) => DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => inb(a, b));
+    const moist = (x, y) => wet.has(K(x, y)) || neigh(x, y).some(([a, b]) => g[b][a] === '~' || g[b][a] === 'T');
+    const flammable = c => c === 'g' || c === 's' || c === 'T';
+
+    function snap(info) {
+      if (opts.noFrames) return;
+      frames.push(Object.assign({
+        grid: g.map(row => row.join('')), wet: [...wet], robot: { ...r }, seeds, water, actions
+      }, info));
+    }
+    function fireTick() {
+      const ign = [];
+      let any = false;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (g[y][x] !== 'F') continue;
+        any = true;
+        for (const [a, b] of neigh(x, y)) if (flammable(g[b][a]) && !wet.has(K(a, b))) ign.push([a, b]);
+      }
+      if (!any) return false;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (g[y][x] === 'F') g[y][x] = 'a';
+      for (const [a, b] of ign) g[b][a] = 'F';
+      return true;
+    }
+    function cond(c) {
+      const [fx, fy] = front();
+      if (c === 'seco') return !moist(r.x, r.y);
+      if (c === 'fogo') return at(fx, fy) === 'F';
+      if (c === 'livre') return passable(at(fx, fy));
+      if (c === 'plantavel') return g[r.y][r.x] === '.' || g[r.y][r.x] === 'a';
+      return false;
+    }
+    function act(b) {
+      let msg = '';
+      if (b.t === 'A') {
+        const [fx, fy] = front();
+        if (inb(fx, fy) && passable(at(fx, fy))) { r.x = fx; r.y = fy; } else msg = 'bloqueado';
+      } else if (b.t === 'E') r.d = (r.d + 3) % 4;
+      else if (b.t === 'D') r.d = (r.d + 1) % 4;
+      else if (b.t === 'P') {
+        const c = g[r.y][r.x];
+        if (seeds <= 0) msg = 'sem sementes';
+        else if (c === '.' || c === 'a') { g[r.y][r.x] = 's'; seeds--; } else msg = 'não dá pra plantar aqui';
+      } else if (b.t === 'G') {
+        if (water <= 0) msg = 'sem água';
+        else {
+          water--;
+          wet.add(K(r.x, r.y));
+          const [fx, fy] = front();
+          if (inb(fx, fy) && g[fy][fx] !== '~' && g[fy][fx] !== '#') {
+            if (g[fy][fx] === 'F') g[fy][fx] = 'a';
+            wet.add(K(fx, fy));
+          }
+        }
+      }
+      actions++;
+      let fogo = false;
+      if (level.fireEvery && actions % level.fireEvery === 0) fogo = fireTick();
+      snap({ id: b.id, msg, fogo });
+    }
+    function exec(list, depth) {
+      for (const b of list || []) {
+        if (error) return;
+        if (++steps > MAX_STEPS) { error = 'Programa longo demais (laço infinito?)'; return; }
+        if (b.t === 'R') { for (let i = 0; i < (b.n || 2) && !error; i++) exec(b.body, depth); }
+        else if (b.t === 'S') { const ok = cond(b.c); snap({ id: b.id, cond: ok }); if (ok) exec(b.body, depth); }
+        else if (b.t === 'F') {
+          if (depth >= MAX_DEPTH) { error = 'F1 chamou a si mesma vezes demais'; return; }
+          exec(f1, depth + 1);
+        } else act(b);
+      }
+    }
+
+    snap({ phase: 'inicio' });
+    exec(main, 0);
+    // fim do dia: fogo restante queima até apagar, depois as mudas crescem ou secam
+    let guard = 0;
+    while (fireTick() && guard++ < 40) snap({ phase: 'fogo', fogo: true });
+    const before = g.map(row => row.slice());
+    const moistAt = (x, y) => wet.has(K(x, y)) || neigh(x, y).some(([a, b]) => before[b][a] === '~' || before[b][a] === 'T');
+    let died = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (before[y][x] === 's') { if (moistAt(x, y)) g[y][x] = 'T'; else { g[y][x] = '.'; died++; } }
+    }
+    snap({ phase: 'crescimento' });
+    let trees = 0;
+    for (const row of g) for (const c of row) if (c === 'T') trees++;
+    const blocks = countBlocks(main) + countBlocks(f1);
+    const limit = level.max + (opts.bonus || 0);
+    const overLimit = blocks > limit;
+    const success = !error && !overLimit && trees >= level.goal;
+    let stars = 0;
+    if (success) stars = blocks <= level.par ? 3 : blocks <= level.par + 2 ? 2 : 1;
+    return { frames, trees, died, blocks, limit, overLimit, error, success, stars, actions };
+  }
+
+  function toCode(main, f1) {
+    const names = { A: 'andar()', E: 'virar_esquerda()', D: 'virar_direita()', P: 'plantar()', G: 'regar()', F: 'f1()' };
+    const condCode = { seco: 'solo_seco()', fogo: 'fogo_a_frente()', livre: 'caminho_livre()', plantavel: 'pode_plantar()' };
+    const out = [];
+    function emit(list, ind) {
+      if (!list || !list.length) { out.push(ind + 'pass'); return; }
+      for (const b of list) {
+        if (b.t === 'R') { out.push(`${ind}for _ in range(${b.n}):`); emit(b.body, ind + '    '); }
+        else if (b.t === 'S') { out.push(`${ind}if ${condCode[b.c]}:`); emit(b.body, ind + '    '); }
+        else out.push(ind + names[b.t]);
+      }
+    }
+    if (f1 && f1.length) { out.push('def f1():'); emit(f1, '    '); out.push(''); }
+    emit(main, '');
+    return out.join('\n');
+  }
+
+  const api = { LEVELS, CONDS, run, toCode, countBlocks };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CicloEngine = api;
+})(this);
+
+</script>
+<script>
+(() => {
+const E = window.CicloEngine;
+const $ = id => document.getElementById(id);
+const PAL = {
+  A:{l:'⬆️ andar',c:'mov'}, E:{l:'↺ esquerda',c:'mov'}, D:{l:'↻ direita',c:'mov'},
+  P:{l:'🌱 plantar',c:'act'}, G:{l:'💧 regar',c:'act'}, R:{l:'🔁 repetir',c:'ctl'},
+  S:{l:'❓ se',c:'sen'}, F:{l:'🧩 chamar F1',c:'fn'}
+};
+const EMO = {'.':'', g:'🌾', a:'', '~':'', '#':'🪨', s:'🌱', T:'🌳', F:'🔥'};
+const CLS = {'.':'c-dot', g:'c-g', a:'c-a', '~':'c-w', '#':'c-r', s:'c-s', T:'c-T', F:'c-F'};
+
+let store = {stars:{}, mode:'exp', progs:{}};
+try { const s = JSON.parse(localStorage.getItem('ciclovivo:v1')); if (s) store = Object.assign(store, s); } catch(e){}
+let canStore = false;
+try { localStorage.setItem('ciclovivo:test','1'); localStorage.removeItem('ciclovivo:test'); canStore = true; } catch(e){}
+const save = () => { try { localStorage.setItem('ciclovivo:v1', JSON.stringify(store)); } catch(e){} };
+
+// Código de progresso: 8 fases x 2 bits de estrelas + última fase (3 bits) + verificação (5 bits) = 5 caracteres
+const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+function check(n){ let ck = 7; for (let i=0;i<19;i++) ck = (ck*3 + ((n>>i)&1) + i) % 32; return ck; }
+function makeCode(){
+  let n = 0;
+  E.LEVELS.forEach((L,i) => { n |= ((store.stars[L.id]||0)&3) << (2*i); });
+  n |= (((store.last||1)-1)&7) << 16;
+  let v = n*32 + check(n), s = '';
+  for (let i=0;i<5;i++){ s = ALPH[v%32] + s; v = Math.floor(v/32); }
+  return 'CV-' + s;
+}
+function readCode(txt){
+  let s = String(txt||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if (s.length===7 && s.startsWith('CV')) s = s.slice(2);
+  if (s.length!==5) return null;
+  let v = 0;
+  for (const c of s){ const k = ALPH.indexOf(c); if (k<0) return null; v = v*32 + k; }
+  const n = Math.floor(v/32);
+  if (v%32 !== check(n) || n >= (1<<19)) return null;
+  const stars = {};
+  E.LEVELS.forEach((L,i) => { const st = (n >> (2*i)) & 3; if (st) stars[L.id] = st; });
+  return { stars, last: ((n>>16)&7) + 1 };
+}
+const doneCount = () => E.LEVELS.filter(L => store.stars[L.id]>0).length;
+const lastDoneIdx = () => { let k = -1; E.LEVELS.forEach((L,i) => { if (store.stars[L.id]>0) k = i; }); return k; };
+const nextIdx = () => { const i = E.LEVELS.findIndex(L => !(store.stars[L.id]>0)); return i<0 ? E.LEVELS.length-1 : i; };
+
+let li = 0, main = [], f1 = [], tab = 'main', target = null, nextId = 1, undoStack = [], running = false, speed = 1, timer = null;
+
+const lvl = () => E.LEVELS[li];
+const bonus = () => store.mode === 'exp' ? 5 : 0;
+const root = () => tab === 'main' ? main : f1;
+const unlocked = i => i === 0 || (store.stars[E.LEVELS[i-1].id] || 0) > 0;
+
+function reId(list){ for (const b of list){ b.id = nextId++; if (b.body) reId(b.body); } }
+function snapshot(){ undoStack.push(JSON.stringify({main,f1})); if (undoStack.length>60) undoStack.shift(); }
+function persist(){ store.progs[lvl().id] = {main,f1}; save(); }
+
+function loadLevel(i){
+  stop(); li = i; tab = 'main'; target = null; undoStack = [];
+  store.last = E.LEVELS[i].id; save();
+  const p = store.progs[lvl().id];
+  main = p ? JSON.parse(JSON.stringify(p.main)) : []; f1 = p ? JSON.parse(JSON.stringify(p.f1||[])) : [];
+  reId(main); reId(f1);
+  renderAll();
+  drawFrame({grid:lvl().grid, wet:[], robot:lvl().robot, seeds:lvl().seeds, water:lvl().water});
+  $('status').textContent = 'Monte o programa e aperte ▶';
+}
+
+function renderLevels(){
+  const el = $('levels'); el.innerHTML = '';
+  E.LEVELS.forEach((L,i) => {
+    const s = store.stars[L.id] || 0, b = document.createElement('button');
+    b.className = 'lv' + (i===li?' on':'') + (unlocked(i)?'':' lock');
+    b.innerHTML = `${L.id}<small>${'★'.repeat(s)}</small>`;
+    b.title = L.nome;
+    b.onclick = () => { if (!unlocked(i)) { $('status').textContent = '🔒 Complete a fase anterior primeiro.'; return; } loadLevel(i); };
+    el.appendChild(b);
+  });
+}
+
+function renderInfo(st){
+  const L = lvl(), seeds = st ? st.seeds : L.seeds, water = st ? st.water : L.water;
+  $('lvName').textContent = `${L.id}. ${L.nome}`;
+  $('lvConcept').textContent = L.conceito;
+  const blocks = E.countBlocks(main)+E.countBlocks(f1), lim = L.max + bonus();
+  let g = `<span class="goal">🌳 meta: ${L.goal} árvores</span>`;
+  g += `<span class="goal">🌰 ${seeds} sementes</span>`;
+  if (L.water) g += `<span class="goal">💧 ${water} regas</span>`;
+  if (L.fireEvery) g += `<span class="goal bad">🔥 avança a cada ${L.fireEvery} ações</span>`;
+  if (store.mode==='eng') g += `<span class="goal">⭐ par: ${L.par} blocos</span>`;
+  $('goals').innerHTML = g;
+  $('tip').innerHTML = store.mode==='exp' ? `💡 ${L.dica}` : `🌍 ${L.eco}`;
+  $('count').textContent = `${blocks}/${lim} blocos`;
+  $('count').className = 'count' + (blocks>lim?' bad':'');
+}
+
+let lastFrame=null;
+function drawFrame(f){
+  lastFrame=f;
+  const L = lvl(), H = f.grid.length, W = f.grid[0].length, board = $('board');
+  board.style.gridTemplateColumns = `repeat(${W},1fr)`;
+  const wet = new Set(f.wet);
+  const isMoistSrc = (x,y) => { const c = f.grid[y] && f.grid[y][x]; return c==='~'||c==='T'; };
+  let html = '';
+  for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+    const c = f.grid[y][x];
+    const plant = c==='.'||c==='a'||c==='s';
+    const moist = plant && !wet.has(y*W+x) && (isMoistSrc(x-1,y)||isMoistSrc(x+1,y)||isMoistSrc(x,y-1)||isMoistSrc(x,y+1));
+    html += `<div class="t ${CLS[c]} ${c==='F'?'F':''} ${wet.has(y*W+x)?'wet':''} ${moist?'moist':''}"><span>${EMO[c]}</span></div>`;
+  }
+  html += `<div class="bot" id="bot"><span class="arr"></span><span class="face">🤖</span></div>`;
+  board.innerHTML = html;
+  placeBot(f.robot, W, H);
+  renderInfo(f);
+}
+function placeBot(r, W, H){
+  const bot = $('bot'), board = $('board');
+  const pad = 6, gap = 3, inner = board.clientWidth - pad*2, size = (inner - gap*(W-1))/W;
+  bot.style.width = bot.style.height = size+'px';
+  bot.style.left = (pad + r.x*(size+gap))+'px';
+  bot.style.top = (pad + r.y*(size+gap))+'px';
+  bot.querySelector('.arr').style.transform = `rotate(${r.d*90}deg)`;
+}
+
+function blockEl(b, parentList){
+  const p = PAL[b.t];
+  const head = document.createElement('div');
+  head.className = 'blk ' + p.c; head.dataset.id = b.id;
+  let label = p.l;
+  if (b.t==='R') label = '🔁 repetir';
+  if (b.t==='S') label = '❓ se';
+  head.innerHTML = `<span>${label}</span>`;
+  if (b.t==='R'){
+    const st = document.createElement('span'); st.className='stepper';
+    st.innerHTML = `<button aria-label="menos">−</button><b>${b.n}×</b><button aria-label="mais">+</button>`;
+    const [m,,pl] = st.children;
+    m.onclick = e => { e.stopPropagation(); if (running) return; snapshot(); b.n = Math.max(2,b.n-1); changed(); };
+    pl.onclick = e => { e.stopPropagation(); if (running) return; snapshot(); b.n = Math.min(9,b.n+1); changed(); };
+    head.appendChild(st);
+  }
+  if (b.t==='S'){
+    const sel = document.createElement('select');
+    for (const [k,v] of Object.entries(E.CONDS)) sel.add(new Option(v,k,false,k===b.c));
+    sel.onclick = e => e.stopPropagation();
+    sel.onchange = e => { snapshot(); b.c = sel.value; changed(); };
+    head.appendChild(sel);
+  }
+  const x = document.createElement('button'); x.className='x'; x.textContent='×'; x.setAttribute('aria-label','remover');
+  x.onclick = e => { e.stopPropagation(); if (running) return; snapshot();
+    parentList.splice(parentList.indexOf(b),1);
+    if (target && (target===b.body || contains(b,target))) target = null; changed(); };
+  head.appendChild(x);
+  if (!b.body) return head;
+  const cont = document.createElement('div');
+  cont.className = 'cont ' + (b.t==='R'?'ctlc':'senc') + (target===b.body?' target':'');
+  head.onclick = () => { if (running) return; target = target===b.body ? null : b.body; renderProg(); };
+  cont.appendChild(head);
+  const inner = document.createElement('div'); inner.className='inner';
+  renderList(b.body, inner);
+  cont.appendChild(inner);
+  return cont;
+}
+function contains(b, list){ if (!b.body) return false; if (b.body===list) return true; return b.body.some(c => contains(c,list)); }
+function renderList(list, el){
+  if (!list.length){ const e = document.createElement('div'); e.className='empty'; e.textContent = el.classList.contains('inner') ? 'vazio — toque no cabeçalho para inserir aqui' : 'Toque nos blocos abaixo para montar o programa'; el.appendChild(e); }
+  for (const b of list) el.appendChild(blockEl(b, list));
+}
+function renderProg(){
+  const el = $('prog'); el.innerHTML = '';
+  el.className = 'prog' + (target===null?' target':'');
+  renderList(root(), el);
+  $('tMain').className = 'tab' + (tab==='main'?' on':'');
+  $('tF1').className = 'tab' + (tab==='f1'?' on':'');
+  $('tF1').style.display = lvl().blocks.includes('F') ? '' : 'none';
+  $('hintTarget').textContent = target ? '➜ Inserindo dentro do bloco destacado (toque no cabeçalho de novo para sair)' : (lvl().blocks.some(t=>t==='R'||t==='S') ? 'Dica: toque no cabeçalho de 🔁 ou ❓ para colocar blocos dentro dele.' : '');
+  const code = E.toCode(main, f1).replace(/\b(for|in|range|if|def|pass)\b/g,'<span class="k">$1</span>');
+  $('code').innerHTML = code || '# vazio';
+  $('codeWrap').style.display = store.mode==='eng' ? '' : 'none';
+  renderInfo();
+}
+function renderPalette(){
+  const el = $('palette'); el.innerHTML = '';
+  for (const t of lvl().blocks){
+    const p = PAL[t], b = document.createElement('button');
+    b.className = 'pal ' + p.c; b.textContent = p.l;
+    b.onclick = () => add(t);
+    el.appendChild(b);
+  }
+}
+function add(t){
+  if (running) return;
+  if (t==='F' && tab==='f1' && store.mode==='exp') { $('status').textContent = 'F1 chamando F1 é recursão — tente no modo Engenheiro!'; return; }
+  snapshot();
+  const b = {id: nextId++, t};
+  if (t==='R'){ b.n = 2; b.body = []; }
+  if (t==='S'){ b.c = 'seco'; b.body = []; }
+  (target || root()).push(b);
+  if (b.body) target = b.body;
+  changed();
+}
+function changed(){ persist(); renderProg(); }
+function renderAll(){ renderLevels(); renderPalette(); renderProg(); $('mExp').className = store.mode==='exp'?'on':''; $('mEng').className = store.mode==='eng'?'on':''; }
+
+function highlight(id){
+  document.querySelectorAll('.blk.hl').forEach(e => e.classList.remove('hl'));
+  if (id==null) return;
+  const el = document.querySelector(`.blk[data-id="${id}"]`); if (el) el.classList.add('hl');
+}
+function stop(){ if (timer) clearTimeout(timer); timer = null; running = false; $('run').textContent = '▶ Executar'; highlight(null); }
+
+function run(){
+  if (running){ stop(); drawFrame({grid:lvl().grid, wet:[], robot:lvl().robot, seeds:lvl().seeds, water:lvl().water}); $('status').textContent='Parado.'; return; }
+  const L = lvl();
+  if (!main.length){ $('status').textContent = 'O programa principal está vazio.'; return; }
+  const res = E.run(L, main, f1, {bonus: bonus()});
+  if (res.overLimit){ $('status').textContent = `Use no máximo ${res.limit} blocos (você tem ${res.blocks}).`; return; }
+  running = true; $('run').textContent = '■ Parar';
+  let i = 0;
+  const step = () => {
+    const f = res.frames[i];
+    drawFrame(f); highlight(f.id);
+    let s = '';
+    if (f.phase==='inicio') s = 'Começando…';
+    else if (f.phase==='fogo') s = '🔥 O fogo continua queimando…';
+    else if (f.phase==='crescimento') s = '🌙 Fim do dia: mudas com água viram árvores, as secas morrem.';
+    else s = (f.msg ? `⚠️ ${f.msg}` : '') + (f.fogo ? ' 🔥 o fogo avançou!' : '') + (f.cond!==undefined ? (f.cond?' sensor: SIM':' sensor: NÃO') : '');
+    $('status').textContent = s.trim() || `ação ${f.actions}`;
+    i++;
+    if (i < res.frames.length) timer = setTimeout(step, (f.phase==='crescimento'?700:330)/speed);
+    else timer = setTimeout(() => { stop(); finish(res); }, 650/speed);
+  };
+  step();
+}
+
+function finish(res){
+  const L = lvl();
+  let html;
+  if (res.success){
+    const prev = store.stars[L.id] || 0;
+    store.stars[L.id] = Math.max(prev, res.stars);
+    if (li<E.LEVELS.length-1) store.last = E.LEVELS[li+1].id;
+    save(); renderLevels();
+    const st = [1,2,3].map(n => `<span class="${n<=res.stars?'':'off'}">★</span>`).join('');
+    const why = res.stars<3 ? `<p style="font-size:13px;color:var(--muted)">Para ★★★ use ${L.par} blocos ou menos (você usou ${res.blocks}).</p>` : '<p style="font-size:13px">Solução ótima! 🏆</p>';
+    html = `<div class="stars">${st}</div><h3>Floresta viva!</h3><p>${res.trees} árvores de pé.</p>${why}
+      <div class="eco">🌍 <b>Você sabia?</b> ${L.eco}</div>
+      <div class="mini">💾 Progresso salvo · código: <b>${makeCode()}</b></div>
+      <div class="ctrls"><button class="btn sec" id="again">Tentar de novo</button>${li<E.LEVELS.length-1?'<button class="btn go" id="next">Próxima fase ➜</button>':'<button class="btn go" id="next">🎉 Fim do protótipo</button>'}</div>`;
+  } else {
+    let why = res.error || '';
+    if (!why){
+      why = `Só ${res.trees} de ${L.goal} árvores sobreviveram.`;
+      if (res.died) why += ` ${res.died} muda(s) secaram por falta de água.`;
+      if (L.fireEvery) why += ' Será que o fogo chegou antes?';
+    }
+    html = `<div style="font-size:44px">🥀</div><h3>Quase!</h3><p>${why}</p><div class="eco">💡 ${L.dica}</div>
+      <div class="ctrls"><button class="btn go" id="again">Ajustar programa</button></div>`;
+  }
+  $('mbox').innerHTML = html; $('modal').classList.add('show');
+  $('again').onclick = () => { $('modal').classList.remove('show'); loadLevel(li); };
+  const n = $('next'); if (n) n.onclick = () => { $('modal').classList.remove('show'); if (li<E.LEVELS.length-1) loadLevel(li+1); };
+}
+
+$('run').onclick = run;
+$('speed').onclick = () => { speed = speed===1?2:speed===2?4:1; $('speed').textContent = speed+'×'; };
+$('undo').onclick = () => { if (running || !undoStack.length) return; const s = JSON.parse(undoStack.pop()); main = s.main; f1 = s.f1; target = null; changed(); };
+$('clear').onclick = () => { if (running) return; snapshot(); if (tab==='main') main.length = 0; else f1.length = 0; target = null; changed(); };
+$('tMain').onclick = () => { if (running) return; tab='main'; target=null; renderProg(); };
+$('tF1').onclick = () => { if (running) return; tab='f1'; target=null; renderProg(); };
+$('mExp').onclick = () => { store.mode='exp'; save(); renderAll(); };
+$('mEng').onclick = () => { store.mode='eng'; save(); renderAll(); };
+window.addEventListener('resize', () => { if (lastFrame) placeBot(lastFrame.robot, lastFrame.grid[0].length, lastFrame.grid.length); });
+
+function closeModal(){ $('modal').classList.remove('show'); }
+function showModal(html){ $('mbox').innerHTML = html; $('modal').classList.add('show'); }
+
+function saveModal(){
+  if (running) return;
+  const warn = canStore ? 'Este aparelho guarda o progresso sozinho. O código serve para continuar em outro aparelho.' : '⚠️ Este navegador não guarda dados. Anote o código para não perder o progresso.';
+  showModal(`<div style="font-size:40px">💾</div><h3>Seu progresso</h3>
+    <p>${doneCount()} de ${E.LEVELS.length} fases concluídas.</p>
+    <div class="savecode" id="codeTxt">${makeCode()}</div>
+    <p class="small">${warn}</p>
+    <div class="col"><button class="btn sec" id="copyCode">Copiar código</button></div>
+    <hr style="border:0;border-top:1px solid #e0d8c4;margin:14px 0">
+    <p class="small" style="margin:0 0 6px">Tem um código? Digite aqui:</p>
+    <input id="codeIn" maxlength="9" placeholder="CV-XXXXX" autocomplete="off" aria-label="Código de progresso">
+    <div class="col"><button class="btn go" id="loadCode">Carregar progresso</button><button class="btn sec" id="closeM">Fechar</button></div>
+    <p class="small" id="codeMsg"></p>`);
+  $('copyCode').onclick = async () => { try { await navigator.clipboard.writeText(makeCode()); $('copyCode').textContent = 'Copiado ✓'; } catch(e){ $('copyCode').textContent = 'Anote o código acima'; } };
+  $('closeM').onclick = closeModal;
+  $('loadCode').onclick = () => {
+    const r = readCode($('codeIn').value);
+    if (!r){ $('codeMsg').textContent = 'Código inválido. Confira as letras e números.'; return; }
+    store.stars = Object.assign({}, store.stars);
+    for (const [k,v] of Object.entries(r.stars)) store.stars[k] = Math.max(store.stars[k]||0, v);
+    save(); closeModal(); loadLevel(nextIdx());
+    $('status').textContent = `Progresso carregado: ${doneCount()} fases concluídas.`;
+  };
+}
+$('saveBtn').onclick = saveModal;
+
+function welcome(){
+  const n = doneCount();
+  if (!n){ loadLevel(0); return; }
+  const ni = nextIdx(), ld = lastDoneIdx(), allDone = n === E.LEVELS.length;
+  loadLevel(ni);
+  const L = E.LEVELS[ni], D = E.LEVELS[ld];
+  showModal(`<div style="font-size:44px">🌳</div><h3>Bem-vindo de volta!</h3>
+    <p>Você já concluiu ${n} de ${E.LEVELS.length} fases.</p>
+    <div class="col">
+      ${allDone ? '' : `<button class="btn go" id="wNext">Continuar: fase ${L.id} · ${L.nome}</button>`}
+      <button class="btn ${allDone?'go':'sec'}" id="wLast">Rever a última concluída: fase ${D.id} · ${D.nome}</button>
+      <button class="btn sec" id="wCode">💾 Ver código de progresso</button>
+    </div>`);
+  const w = $('wNext'); if (w) w.onclick = () => { closeModal(); loadLevel(ni); };
+  $('wLast').onclick = () => { closeModal(); loadLevel(ld); };
+  $('wCode').onclick = saveModal;
+}
+welcome();
+})();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+}
+</script>
+</body>
+</html>
