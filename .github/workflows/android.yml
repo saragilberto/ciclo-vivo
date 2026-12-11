@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -57,3 +60,15 @@ jobs:
         with:
           name: ciclo-vivo-apk
           path: ciclo-vivo*.apk
+
+      - name: Publicar na página de Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Ciclo Vivo para Android (última versão)
+          make_latest: true
+          body: |
+            APK gerado automaticamente a partir da branch main.
+            Arquivo `ciclo-vivo-teste.apk` = versão de teste (assinada com chave de debug).
+            Arquivo `ciclo-vivo.apk` = versão oficial assinada (quando a chave estiver configurada).
+          files: ciclo-vivo*.apk
