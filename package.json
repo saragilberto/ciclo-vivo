@@ -4,7 +4,8 @@
   "description": "Ciclo Vivo — jogo de programação e regeneração ambiental",
   "scripts": {
     "sync": "cap sync android",
-    "servir": "npx http-server www -p 8080"
+    "servir": "npx http-server www -p 8080",
+    "ios": "cap copy ios && cap open ios"
   },
   "keywords": [],
   "author": "",
@@ -13,6 +14,7 @@
     "@capacitor/android": "^7.6.11",
     "@capacitor/cli": "^7.6.11",
     "@capacitor/core": "^7.6.11",
+    "@capacitor/ios": "^7.6.11",
     "@fontsource/fredoka": "^5.3.1",
     "@fontsource/nunito": "^5.3.1"
   },

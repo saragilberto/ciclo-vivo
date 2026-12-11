@@ -47,18 +47,27 @@ Desde 30/09/2026, celulares Android certificados no Brasil exigem que o app este
 
 **Novas versões:** aumente `versionCode` e `versionName` em `android/app/build.gradle`.
 
-## 3. App Store (iPhone nativo)
+## 3. iPhone pelo Xcode
 
-Só é necessário se você quiser o jogo na App Store. Para as crianças instalarem, o PWA do item 1 já basta. Requisitos:
-- Conta no Apple Developer Program. Escolas credenciadas podem pedir isenção da anuidade.
-- Um Mac com Xcode, ou um serviço de build na nuvem.
-- No Mac: `npm i @capacitor/ios && npx cap add ios && npx cap open ios`. Depois, enviar pelo TestFlight para testes ou para revisão da App Store.
+O projeto iOS já está em `ios/`, com ícone, tela de abertura e tela travada em retrato.
+
+No Mac (precisa de Xcode e Node 22):
+```
+git clone https://github.com/saragilberto/ciclo-vivo.git
+cd ciclo-vivo
+npm ci
+npm run ios
+```
+No Xcode: target **App → Signing & Capabilities** → marcar *Automatically manage signing* → **Team**: seu Apple ID → **Bundle Identifier** único (ex.: `br.com.saracgpereira.ciclovivo`). Conecte o iPhone, escolha-o na barra superior e aperte ▶ (⌘R).
+
+Com Apple ID gratuito, o app instalado vale por 7 dias e só no seu aparelho. Para turmas, use o PWA (item 1) ou TestFlight, que exige o Apple Developer Program.
 
 ## Estrutura
 
 ```
 www/                 o jogo (HTML único + fontes + ícones + manifest + service worker)
 android/             projeto Android gerado pelo Capacitor 7
+ios/                 projeto iOS (Swift Package Manager)
 capacitor.config.json
 .github/workflows/   android.yml (APK) e pages.yml (site/PWA)
 ```
