@@ -66,7 +66,7 @@ Com Apple ID gratuito, o app instalado vale por 7 dias e só no seu aparelho. Pa
 
 ```
 www/                 o jogo (HTML único + fontes + ícones + manifest + service worker)
-android/             projeto Android gerado pelo Capacitor 7
+android/             projeto Android gerado pelo Capacitor 8
 ios/                 projeto iOS (Swift Package Manager)
 capacitor.config.json
 .github/workflows/   android.yml (APK) e pages.yml (site/PWA)
