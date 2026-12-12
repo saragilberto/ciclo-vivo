@@ -98,7 +98,7 @@ pre.code .k{color:var(--sun)}
 .codehead{font-size:12px;font-weight:700;color:var(--muted);margin-top:10px}
 .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
 .modal.show{display:flex}
-.mbox{background:var(--card);border-radius:18px;padding:18px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 40px #0008}
+.mbox{max-height:calc(100vh - 32px);overflow-y:auto;background:var(--card);border-radius:18px;padding:18px;max-width:380px;width:100%;text-align:center;box-shadow:0 10px 40px #0008}
 .mbox h3{font-family:Fredoka,system-ui;font-size:24px;margin:4px 0}
 .stars{font-size:34px;letter-spacing:4px}
 .stars .off{opacity:.2}
@@ -111,6 +111,14 @@ pre.code .k{color:var(--sun)}
 .mbox .col{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .mbox .col .btn{width:100%}
 .mini{font-size:12px;color:var(--muted);margin-top:8px}
+.hintbtn{background:#fff3cf;color:#6b4d00}
+.hsteps{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
+.hsteps span{width:30px;height:6px;border-radius:3px;background:#e0d8c4}
+.hsteps span.on{background:var(--sun)}
+.hint{background:#fffaf0;border-left:4px solid var(--sun);border-radius:8px;padding:10px;text-align:left;font-size:15px;margin:8px 0}
+.hint b{color:#6b4d00}
+.solwarn{font-size:12px;color:#8a5a00;background:#fff3cf;border-radius:8px;padding:6px 8px;margin-top:6px}
+.why{background:#fdecea;border-radius:10px;padding:8px;font-size:13px;margin:10px 0;text-align:left}
 </style>
 </head>
 <body>
@@ -148,6 +156,7 @@ pre.code .k{color:var(--sun)}
       <div class="palette" id="palette"></div>
       <div class="ctrls">
         <button class="btn go" id="run">▶ Executar</button>
+        <button class="btn sec hintbtn" id="hintBtn" title="Pedir uma dica">💡 Dica</button>
         <button class="btn sec" id="speed">1×</button>
         <button class="btn sec" id="undo" title="Desfazer">↶</button>
         <button class="btn sec" id="clear" title="Limpar">🗑</button>
@@ -158,7 +167,7 @@ pre.code .k{color:var(--sun)}
       </div>
     </section>
   </div>
-  <div class="foot">Ciclo Vivo · versão 1.0 · funciona sem internet</div>
+  <div class="foot">Ciclo Vivo · versão 1.1 · funciona sem internet</div>
 </div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
@@ -400,6 +409,85 @@ const nextIdx = () => { const i = E.LEVELS.findIndex(L => !(store.stars[L.id]>0)
 let li = 0, main = [], f1 = [], tab = 'main', target = null, nextId = 1, undoStack = [], running = false, speed = 1, timer = null;
 
 const lvl = () => E.LEVELS[li];
+
+// Dicas em 3 níveis por fase: pista, caminho, solução (formato compacto verificado por teste)
+// Solução: 'A','E','D','P','G','F' ou ['R', n, [...]] / ['S', cond, [...]]
+const HINTS = {
+  1: { h: ['O robô começa olhando para cima. Quantos passos até a terra colada no rio?',
+           'Ande duas vezes para chegar à margem e então plante.'],
+       sol: { main: ['A','A','P'] } },
+  2: { h: ['Você vai repetir a mesma dupla de ações 7 vezes. Existe um bloco que repete!',
+           'Coloque 🌱 plantar e ⬆️ andar DENTRO de um 🔁 repetir e ajuste para 7×.'],
+       sol: { main: [['R',7,['P','A']]] } },
+  3: { h: ['Uma rega molha o chão do robô E o chão da frente. Então 1 rega dá água para 2 mudas.',
+           'Repita 2×: plantar, regar, andar, plantar, andar.'],
+       sol: { main: [['R',2,['P','G','A','P','A']]] } },
+  4: { h: ['São duas margens: plante a fileira de cima, desça até a fileira de baixo e vire para voltar plantando.',
+           'Coloque um 🔁 dentro de outro. Por fora 2×. Por dentro: 🔁 5× (plantar, andar). Depois: direita, andar, andar, direita.'],
+       sol: { main: [['R',2,[['R',5,['P','A']],'D','A','A','D']]] } },
+  5: { h: ['Onde o rio some, o solo fica seco. Regue só nesses lugares, e economize água.',
+           'Dentro de 🔁 7×: ❓ se "solo seco aqui" → 💧 regar. Depois do ❓: plantar e andar.'],
+       sol: { main: [['R',7,[['S','seco',['G']],'P','A']]] } },
+  6: { h: ['O fogo pula para o capim a cada 2 ações. Molhe a coluna do meio, de baixo para cima, antes que ele chegue.',
+           'Cada rega molha 2 casas. Repita 2×: regar, andar, andar.'],
+       sol: { main: [['R',2,['G','A','A']]] } },
+  7: { h: ['As três fileiras pedem a mesma tarefa. Só a do meio fica longe da água e das árvores.',
+           'Em 🧩 F1: 🔁 5× (❓ se solo seco → regar; plantar; andar). No Principal: F1, desça para a próxima fileira virando, F1, desça de novo, F1.'],
+       sol: { main: ['F','D','A','D','F','E','A','E','F'], f1: [['R',5,[['S','seco',['G']],'P','A']]] } },
+  8: { h: ['Primeiro o aceiro: molhe a faixa de capim do meio antes do fogo (a cada 4 ações). Só depois plante na margem do rio.',
+           '🔁 3× (regar, andar, andar). Depois: esquerda, andar, esquerda. Por fim 🔁 6× (plantar, andar).'],
+       sol: { main: [['R',3,['G','A','A']],'E','A','E',['R',6,['P','A']]] } },
+};
+const toNodes = list => (list||[]).map(x => {
+  if (typeof x === 'string') return { id: nextId++, t: x };
+  const [t, v, body] = x;
+  return t === 'R' ? { id: nextId++, t, n: v, body: toNodes(body) } : { id: nextId++, t, c: v, body: toNodes(body) };
+});
+const strip = list => JSON.stringify((list||[]).map(function f(b){ return { t:b.t, n:b.n, c:b.c, body: b.body ? b.body.map(f) : undefined }; }));
+function usedSolution(){
+  const H = HINTS[lvl().id]; if (!H) return false;
+  return strip(main) === strip(toNodes(H.sol.main)) && strip(f1) === strip(toNodes(H.sol.f1||[]));
+}
+function hintLevel(){ return (store.hints && store.hints[lvl().id]) || 0; }
+function setHintLevel(n){ store.hints = store.hints || {}; store.hints[lvl().id] = Math.max(hintLevel(), n); save(); }
+function showHints(step){
+  if (running) return;
+  const H = HINTS[lvl().id]; if (!H) return;
+  if (step === undefined) step = Math.max(1, Math.min(hintLevel(), 2));
+  setHintLevel(step);
+  const bars = [1,2,3].map(n => `<span class="${n<=step?'on':''}"></span>`).join('');
+  let body = '';
+  for (let n = 1; n <= Math.min(step, 2); n++) body += `<div class="hint"><b>Dica ${n}:</b> ${H.h[n-1]}</div>`;
+  let btns = '';
+  if (step < 2) btns += `<button class="btn go" id="hMore">Mais uma dica</button>`;
+  else if (step === 2) btns += `<button class="btn sec" id="hSol">Ver a solução</button><div class="solwarn">Usar a solução pronta vale no máximo ★★ nesta fase.</div>`;
+  else {
+    const code = E.toCode(toNodes(H.sol.main), toNodes(H.sol.f1||[]));
+    body += `<div class="hint"><b>Solução:</b><pre class="code" style="margin-top:6px">${code}</pre></div>`;
+    btns += `<button class="btn go" id="hUse">Colocar no meu programa</button><div class="solwarn">Com a solução pronta, a fase vale no máximo ★★. Que tal tentar montar sozinho antes?</div>`;
+  }
+  showModal(`<div style="font-size:40px">💡</div><h3>Dicas · fase ${lvl().id}</h3><div class="hsteps">${bars}</div>${body}
+    <div class="col">${btns}<button class="btn sec" id="hClose">Voltar a programar</button></div>`);
+  $('hClose').onclick = closeModal;
+  const m = $('hMore'); if (m) m.onclick = () => showHints(step + 1);
+  const so = $('hSol'); if (so) so.onclick = () => showHints(3);
+  const u = $('hUse'); if (u) u.onclick = () => {
+    snapshot(); main = toNodes(H.sol.main); f1 = toNodes(H.sol.f1||[]); tab = 'main'; target = null;
+    changed(); closeModal(); $('status').textContent = 'Solução colocada. Aperte ▶ para ver funcionando.';
+  };
+}
+function whyFailed(res){
+  const L = lvl(), tips = [];
+  const last = res.frames[res.frames.length-1] || {};
+  if (res.error) tips.push(res.error.includes('longo') ? 'O programa rodou tempo demais. Confira os números do 🔁 e se a F1 não chama a si mesma sem parar.' : res.error);
+  if (res.died) tips.push(`${res.died} muda(s) secaram. Mudas só vivem ao lado do rio, ao lado de uma árvore ou em chão regado 💧.`);
+  if (res.frames.some(f => f.msg === 'bloqueado')) tips.push('O robô bateu em algo (rio, pedra, fogo ou borda) e ficou parado. Confira as viradas.');
+  if (res.frames.some(f => f.msg === 'sem água')) tips.push('A água acabou antes da hora. Uma rega molha 2 casas: aproveite as duas.');
+  if (res.frames.some(f => f.msg === 'não dá pra plantar aqui')) tips.push('O robô tentou plantar onde não dá. Só se planta em solo 🟫 ou cinza.');
+  if (last.seeds > 0 && L.seeds && !res.died) tips.push(`Sobraram ${last.seeds} semente(s): faltou plantar em alguns lugares.`);
+  if (L.fireEvery && res.trees < L.goal) tips.push('O fogo avança enquanto o robô age. Faça a parte do fogo primeiro.');
+  return tips.slice(0, 2);
+}
 const bonus = () => store.mode === 'exp' ? 5 : 0;
 const root = () => tab === 'main' ? main : f1;
 const unlocked = i => i === 0 || (store.stars[E.LEVELS[i-1].id] || 0) > 0;
@@ -589,12 +677,14 @@ function finish(res){
   const L = lvl();
   let html;
   if (res.success){
+    const solUsed = usedSolution();
+    if (solUsed && res.stars > 2) res.stars = 2;
     const prev = store.stars[L.id] || 0;
     store.stars[L.id] = Math.max(prev, res.stars);
     if (li<E.LEVELS.length-1) store.last = E.LEVELS[li+1].id;
     save(); renderLevels();
     const st = [1,2,3].map(n => `<span class="${n<=res.stars?'':'off'}">★</span>`).join('');
-    const why = res.stars<3 ? `<p style="font-size:13px;color:var(--muted)">Para ★★★ use ${L.par} blocos ou menos (você usou ${res.blocks}).</p>` : '<p style="font-size:13px">Solução ótima! 🏆</p>';
+    const why = solUsed ? `<p style="font-size:13px;color:var(--muted)">Com a solução pronta, a fase vale ★★. Monte sozinho para ganhar ★★★!</p>` : res.stars<3 ? `<p style="font-size:13px;color:var(--muted)">Para ★★★ use ${L.par} blocos ou menos (você usou ${res.blocks}).</p>` : '<p style="font-size:13px">Solução ótima! 🏆</p>';
     html = `<div class="stars">${st}</div><h3>Floresta viva!</h3><p>${res.trees} árvores de pé.</p>${why}
       <div class="eco">🌍 <b>Você sabia?</b> ${L.eco}</div>
       <div class="mini">💾 Progresso salvo · código: <b>${makeCode()}</b></div>
@@ -606,15 +696,19 @@ function finish(res){
       if (res.died) why += ` ${res.died} muda(s) secaram por falta de água.`;
       if (L.fireEvery) why += ' Será que o fogo chegou antes?';
     }
-    html = `<div style="font-size:44px">🥀</div><h3>Quase!</h3><p>${why}</p><div class="eco">💡 ${L.dica}</div>
-      <div class="ctrls"><button class="btn go" id="again">Ajustar programa</button></div>`;
+    const tips = whyFailed(res);
+    html = `<div style="font-size:44px">🥀</div><h3>Quase!</h3><p>${why}</p>
+      ${tips.length ? `<div class="why"><b>O que aconteceu:</b><br>${tips.map(t => '• ' + t).join('<br>')}</div>` : ''}
+      <div class="ctrls"><button class="btn go" id="again">Ajustar programa</button><button class="btn sec hintbtn" id="failHint">💡 Dica</button></div>`;
   }
   $('mbox').innerHTML = html; $('modal').classList.add('show');
   $('again').onclick = () => { $('modal').classList.remove('show'); loadLevel(li); };
+  const fh = $('failHint'); if (fh) fh.onclick = () => { closeModal(); showHints(); };
   const n = $('next'); if (n) n.onclick = () => { $('modal').classList.remove('show'); if (li<E.LEVELS.length-1) loadLevel(li+1); };
 }
 
 $('run').onclick = run;
+$('hintBtn').onclick = () => showHints();
 $('speed').onclick = () => { speed = speed===1?2:speed===2?4:1; $('speed').textContent = speed+'×'; };
 $('undo').onclick = () => { if (running || !undoStack.length) return; const s = JSON.parse(undoStack.pop()); main = s.main; f1 = s.f1; target = null; changed(); };
 $('clear').onclick = () => { if (running) return; snapshot(); if (tab==='main') main.length = 0; else f1.length = 0; target = null; changed(); };
