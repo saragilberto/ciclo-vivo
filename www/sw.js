@@ -1,6 +1,6 @@
 // Ciclo Vivo — guarda o jogo no aparelho para funcionar sem internet.
 // Ao publicar uma nova versão, aumente o número abaixo.
-const CACHE = 'ciclovivo-v2';
+const CACHE = 'ciclovivo-v3';
 const FILES = [
   './', './index.html', './manifest.webmanifest',
   './fonts/fredoka-latin-600-normal.woff2', './fonts/nunito-latin-400-normal.woff2', './fonts/nunito-latin-700-normal.woff2',

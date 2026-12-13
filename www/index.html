@@ -105,13 +105,36 @@ pre.code .k{color:var(--sun)}
 .eco{background:#e8f4e9;border-radius:10px;padding:8px;font-size:13px;margin:10px 0;text-align:left}
 .foot{color:#9fbfac;font-size:12px;text-align:center;margin-top:18px}
 .savebtn{border:0;background:#0c1f17;color:#eaf3ec;border-radius:999px;padding:7px 12px;font:700 13px Nunito,system-ui,sans-serif;cursor:pointer}
-.savecode{font:700 26px Fredoka,ui-monospace,monospace;letter-spacing:3px;background:#fff;border:2px dashed var(--leaf);border-radius:12px;padding:10px;margin:8px 0;user-select:all}
+.savecode{font:700 clamp(18px,6vw,26px) Fredoka,ui-monospace,monospace;letter-spacing:2px;background:#fff;border:2px dashed var(--leaf);border-radius:12px;padding:10px;margin:8px 0;user-select:all}
 .mbox input{width:100%;font:700 18px ui-monospace,monospace;letter-spacing:2px;text-transform:uppercase;padding:10px;border-radius:10px;border:2px solid #d8cfb8;text-align:center}
 .mbox .small{font-size:12px;color:var(--muted)}
 .mbox .col{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .mbox .col .btn{width:100%}
 .mini{font-size:12px;color:var(--muted);margin-top:8px}
 .hintbtn{background:#fff3cf;color:#6b4d00}
+/* arrastar e soltar */
+.grip{touch-action:none;cursor:grab;display:inline-flex;align-items:center;justify-content:center;width:26px;height:30px;margin:-4px 0 -4px -4px;border-radius:7px;background:#0002;font-size:15px;letter-spacing:-1px;flex:none}
+.blk{touch-action:pan-y}
+.pal{touch-action:none}
+.dragging{opacity:.3}
+.ghost{position:fixed;z-index:50;pointer-events:none;opacity:.92;transform:rotate(-3deg) scale(1.04);box-shadow:0 10px 24px #0006;margin:0;white-space:nowrap}
+.dropline{position:fixed;z-index:49;height:5px;border-radius:3px;background:var(--sun);box-shadow:0 0 0 2px #fff;pointer-events:none;display:none}
+.trash{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:48;background:#5b1d12;color:#fff;border-radius:999px;padding:10px 18px;font:700 14px Nunito,system-ui,sans-serif;display:none;box-shadow:0 6px 20px #0006}
+.trash.hot{background:var(--fire)}
+body.dnd{user-select:none;-webkit-user-select:none}
+/* personagens */
+.bot .face{width:84%;height:84%;display:flex}
+.bot .face svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #0007)}
+.bot.hop .face{animation:hop .22s ease-out}
+@keyframes hop{50%{transform:translateY(-12%)}}
+.charbtn{border:0;background:#0c1f17;border-radius:999px;width:40px;height:40px;padding:4px;cursor:pointer;flex:none}
+.charbtn svg{width:100%;height:100%}
+.chars{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.char{border:3px solid transparent;background:#fff;border-radius:14px;padding:10px 6px;cursor:pointer;font:inherit;color:inherit}
+.char.on{border-color:var(--sun);background:#fff8e1}
+.char svg{width:76px;height:76px;display:block;margin:0 auto 4px}
+.char b{display:block;font-family:Fredoka,system-ui;font-size:17px}
+.char small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
 .hsteps{display:flex;justify-content:center;gap:6px;margin:6px 0 10px}
 .hsteps span{width:30px;height:6px;border-radius:3px;background:#e0d8c4}
 .hsteps span.on{background:var(--sun)}
@@ -125,7 +148,8 @@ pre.code .k{color:var(--sun)}
 <div class="wrap">
   <header>
     <div class="logo">🌱 Ciclo <span>Vivo</span></div>
-    <button class="savebtn" id="saveBtn" title="Salvar ou carregar progresso">💾 Progresso</button>
+    <button class="charbtn savebtn" id="charBtn" title="Trocar personagem" aria-label="Trocar personagem"></button>
+    <button class="savebtn" id="saveBtn" title="Salvar ou carregar progresso" style="margin-left:0">💾 Progresso</button>
     <div class="mode" role="tablist" aria-label="Modo">
       <button id="mExp" class="on">🧭 Explorador</button>
       <button id="mEng">⚙️ Engenheiro</button>
@@ -167,12 +191,13 @@ pre.code .k{color:var(--sun)}
       </div>
     </section>
   </div>
-  <div class="foot">Ciclo Vivo · versão 1.1 · funciona sem internet</div>
+  <div class="foot">Ciclo Vivo · versão 1.2 · funciona sem internet</div>
 </div>
 
 <div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
 
 <script>
+/*ENGINE-START*/
 // Ciclo Vivo — motor determinístico (mesmo código roda no navegador e no servidor)
 (function (root) {
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N L S O
@@ -219,10 +244,50 @@ pre.code .k{color:var(--sun)}
       dica: 'Primeiro o aceiro, depois o plantio. O fogo avança a cada 4 ações.',
       grid: ['~~~~~~', '......', 'gggggg', 'gggggg', 'FFFFFF'],
       robot: { x: 0, y: 2, d: 1 }, seeds: 6, water: 3, goal: 6, max: 12, par: 10, fireEvery: 4, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S', 'F'] },
+    { id: 9, nome: 'Só no úmido', conceito: 'Escolha com sensor',
+      eco: 'Plantar onde não há água desperdiça mudas: restauração começa onde o solo segura umidade.',
+      dica: 'As sementes são contadas. Plante só onde o solo está úmido.',
+      grid: ['~~.~~.~', '.......', '#######'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 5, water: 0, goal: 5, max: 6, par: 4, blocks: ['A', 'E', 'D', 'P', 'R', 'S'] },
+    { id: 10, nome: 'Trilha em chamas', conceito: 'Sensor de fogo',
+      eco: 'Focos de incêndio perto da mata precisam ser apagados cedo, antes de se espalharem.',
+      dica: 'Olhe à frente antes de andar: se houver fogo, regue.',
+      grid: ['TTTTTTTTT', '.F.F...F.', '#########'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 0, water: 3, goal: 9, max: 6, par: 4, blocks: ['A', 'E', 'D', 'G', 'R', 'S'] },
+    { id: 11, nome: 'Lagoa', conceito: 'Laços aninhados',
+      eco: 'Lagoas sem vegetação em volta perdem água e ficam rasas. A mata ao redor protege a nascente.',
+      dica: 'Contorne a lagoa: são 4 lados iguais. Os cantos não encostam na água.',
+      grid: ['.....', '.~~~.', '.~~~.', '.~~~.', '.....'],
+      robot: { x: 0, y: 0, d: 1 }, seeds: 16, water: 4, goal: 16, max: 8, par: 6, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S'] },
+    { id: 12, nome: 'Campo entre rios', conceito: 'Função dentro de laço',
+      eco: 'Faixas longe da água precisam de irrigação no começo, até a floresta segurar a umidade sozinha.',
+      dica: 'Zigue-zague por 4 fileiras. Guarde uma fileira em F1 e repita o vai-e-volta.',
+      grid: ['~~~~~', '.....', '.....', '.....', '.....', '~~~~~'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 20, water: 6, goal: 20, max: 16, par: 14, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S', 'F'] },
+    { id: 13, nome: 'Margens em chamas', conceito: 'Função com sensor',
+      eco: 'Depois que o fogo passa, a cinza perto do rio é ótimo lugar para recomeçar a mata.',
+      dica: 'Nas duas margens: se houver fogo à frente, regue; depois plante e ande.',
+      grid: ['~~~~~~~', '..F...F', '.......', '.F..F..', '~~~~~~~'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 14, water: 4, goal: 14, max: 13, par: 11, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S', 'F'] },
+    { id: 14, nome: 'Aceiro em L', conceito: 'Planejamento',
+      eco: 'O fogo pode vir de mais de um lado. O aceiro precisa proteger toda a borda da mata.',
+      dica: 'O fogo chega à mata na 8ª ação. Molhe a borda de árvores que encosta no capim.',
+      grid: ['FFFFF', 'Fgggg', 'FgTTT', 'FgTTT', 'FgTTT'],
+      robot: { x: 4, y: 2, d: 3 }, seeds: 0, water: 3, goal: 9, max: 10, par: 8, fireEvery: 4, blocks: ['A', 'E', 'D', 'G', 'R', 'S'] },
+    { id: 15, nome: 'Ilhas de sombra', conceito: 'Sensor + função',
+      eco: 'Árvores que sobreviveram ao fogo fazem sombra e guardam umidade: são as sementes da nova floresta.',
+      dica: 'As sementes dão só para os lugares úmidos: ao lado do rio ou de uma árvore.',
+      grid: ['~~~~~', 'aaaaa', 'aTaaa', 'aaaTa', 'aaaaa'],
+      robot: { x: 0, y: 1, d: 1 }, seeds: 12, water: 0, goal: 14, max: 15, par: 13, blocks: ['A', 'E', 'D', 'P', 'R', 'S', 'F'] },
+    { id: 16, nome: 'Restauração completa', conceito: 'Desafio final',
+      eco: 'Restaurar é prevenir o fogo, irrigar no começo e plantar perto da água: tudo junto.',
+      dica: 'Primeiro o aceiro no capim de cima (o fogo chega na 10ª ação). Depois as duas fileiras.',
+      grid: ['~~~~~~~', '.......', '.......', 'ggggggg', 'ggggggg', 'FFFFFFF'],
+      robot: { x: 0, y: 3, d: 1 }, seeds: 14, water: 8, goal: 14, max: 20, par: 17, fireEvery: 5, blocks: ['A', 'E', 'D', 'P', 'G', 'R', 'S', 'F'] },
   ];
 
   const CONDS = {
-    seco: 'solo seco aqui', fogo: 'fogo à frente', livre: 'caminho livre', plantavel: 'dá pra plantar aqui'
+    seco: 'solo seco aqui', umido: 'solo úmido aqui', fogo: 'fogo à frente', livre: 'caminho livre', plantavel: 'dá pra plantar aqui'
   };
 
   function countBlocks(list) {
@@ -270,6 +335,7 @@ pre.code .k{color:var(--sun)}
     function cond(c) {
       const [fx, fy] = front();
       if (c === 'seco') return !moist(r.x, r.y);
+      if (c === 'umido') return moist(r.x, r.y);
       if (c === 'fogo') return at(fx, fy) === 'F';
       if (c === 'livre') return passable(at(fx, fy));
       if (c === 'plantavel') return g[r.y][r.x] === '.' || g[r.y][r.x] === 'a';
@@ -341,7 +407,7 @@ pre.code .k{color:var(--sun)}
 
   function toCode(main, f1) {
     const names = { A: 'andar()', E: 'virar_esquerda()', D: 'virar_direita()', P: 'plantar()', G: 'regar()', F: 'f1()' };
-    const condCode = { seco: 'solo_seco()', fogo: 'fogo_a_frente()', livre: 'caminho_livre()', plantavel: 'pode_plantar()' };
+    const condCode = { seco: 'solo_seco()', umido: 'solo_umido()', fogo: 'fogo_a_frente()', livre: 'caminho_livre()', plantavel: 'pode_plantar()' };
     const out = [];
     function emit(list, ind) {
       if (!list || !list.length) { out.push(ind + 'pass'); return; }
@@ -359,6 +425,7 @@ pre.code .k{color:var(--sun)}
   const api = { LEVELS, CONDS, run, toCode, countBlocks };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.CicloEngine = api;
 })(this);
+/*ENGINE-END*/
 
 </script>
 <script>
@@ -370,6 +437,19 @@ const PAL = {
   P:{l:'🌱 plantar',c:'act'}, G:{l:'💧 regar',c:'act'}, R:{l:'🔁 repetir',c:'ctl'},
   S:{l:'❓ se',c:'sen'}, F:{l:'🧩 chamar F1',c:'fn'}
 };
+// Personagens originais (SVG), virados de frente; a seta amarela mostra a direção
+const CHARS = {
+  capi: { nome: 'Cacá', tipo: 'Capivara', txt: 'Calma e boa de nado. Ama a beira do rio.',
+    svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="18" ry="4" fill="#0003"/><circle cx="15" cy="15" r="6" fill="#7c4f28"/><circle cx="49" cy="15" r="6" fill="#7c4f28"/><circle cx="15" cy="15" r="2.8" fill="#5a3518"/><circle cx="49" cy="15" r="2.8" fill="#5a3518"/><rect x="9" y="12" width="46" height="44" rx="20" fill="#a46d3d"/><rect x="16" y="33" width="32" height="20" rx="10" fill="#8a5a31"/><ellipse cx="26" cy="40" rx="2.2" ry="1.6" fill="#3b2412"/><ellipse cx="38" cy="40" rx="2.2" ry="1.6" fill="#3b2412"/><path d="M27 47q5 3 10 0" stroke="#3b2412" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="22" cy="26" r="4" fill="#24160b"/><circle cx="42" cy="26" r="4" fill="#24160b"/><circle cx="23.3" cy="24.6" r="1.4" fill="#fff"/><circle cx="43.3" cy="24.6" r="1.4" fill="#fff"/><path d="M32 12q-2-8 6-10q1 7-6 10z" fill="#3fa35b"/></svg>` },
+  arara: { nome: 'Ara', tipo: 'Arara', txt: 'Voa longe e espalha sementes pela mata.',
+    svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="16" ry="4" fill="#0003"/><ellipse cx="13" cy="42" rx="8" ry="13" fill="#2f6fd1" transform="rotate(20 13 42)"/><ellipse cx="51" cy="42" rx="8" ry="13" fill="#2f6fd1" transform="rotate(-20 51 42)"/><ellipse cx="15" cy="38" rx="6" ry="8" fill="#f2c230" transform="rotate(20 15 38)"/><ellipse cx="49" cy="38" rx="6" ry="8" fill="#f2c230" transform="rotate(-20 49 38)"/><circle cx="32" cy="30" r="20" fill="#d93a2b"/><path d="M26 8q6-8 12 0q-6-3-12 0z" fill="#e2552d"/><ellipse cx="23" cy="28" rx="7" ry="8" fill="#fff"/><ellipse cx="41" cy="28" rx="7" ry="8" fill="#fff"/><circle cx="24" cy="27" r="3.4" fill="#1d1d1d"/><circle cx="40" cy="27" r="3.4" fill="#1d1d1d"/><circle cx="25" cy="25.8" r="1.2" fill="#fff"/><circle cx="41" cy="25.8" r="1.2" fill="#fff"/><path d="M25 35q7-6 14 0q0 10-7 14q-7-4-7-14z" fill="#2a2a2a"/><path d="M27 37q5-3 10 0q-1 4-5 6q-4-2-5-6z" fill="#545454"/></svg>` },
+  onca: { nome: 'Juju', tipo: 'Onça-pintada', txt: 'Corajosa. Protege a floresta do fogo.',
+    svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="18" ry="4" fill="#0003"/><circle cx="14" cy="16" r="8" fill="#e09a34"/><circle cx="50" cy="16" r="8" fill="#e09a34"/><circle cx="14" cy="16" r="4" fill="#3a2a1a"/><circle cx="50" cy="16" r="4" fill="#3a2a1a"/><circle cx="32" cy="34" r="22" fill="#eaa63c"/><g fill="none" stroke="#3a2a1a" stroke-width="2"><circle cx="18" cy="26" r="3"/><circle cx="46" cy="26" r="3"/><circle cx="32" cy="17" r="3"/><circle cx="15" cy="40" r="2.6"/><circle cx="49" cy="40" r="2.6"/></g><g fill="#3a2a1a"><circle cx="24" cy="18" r="1.3"/><circle cx="40" cy="18" r="1.3"/><circle cx="12" cy="33" r="1.3"/><circle cx="52" cy="33" r="1.3"/></g><ellipse cx="32" cy="45" rx="12" ry="9" fill="#fbf1dc"/><path d="M28 39h8l-4 4z" fill="#3a2a1a"/><path d="M32 43v3M32 46q-3 3-6 1M32 46q3 3 6 1" stroke="#3a2a1a" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="24" cy="31" r="3.8" fill="#2f6b2a"/><circle cx="40" cy="31" r="3.8" fill="#2f6b2a"/><circle cx="24" cy="31" r="1.8" fill="#111"/><circle cx="40" cy="31" r="1.8" fill="#111"/><circle cx="25" cy="29.8" r=".9" fill="#fff"/><circle cx="41" cy="29.8" r=".9" fill="#fff"/></svg>` },
+  robo: { nome: 'Broto', tipo: 'Robô jardineiro', txt: 'Movido a sol. Adora uma boa sequência.',
+    svg: `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="58" rx="18" ry="4" fill="#0003"/><path d="M32 14V7" stroke="#5c6b63" stroke-width="3" stroke-linecap="round"/><path d="M32 8q-9-1-11-8q9 0 11 8z" fill="#3fa35b"/><path d="M32 8q8-3 12 3q-8 3-12-3z" fill="#5cc275"/><rect x="5" y="26" width="7" height="14" rx="3" fill="#5c6b63"/><rect x="52" y="26" width="7" height="14" rx="3" fill="#5c6b63"/><rect x="10" y="14" width="44" height="40" rx="12" fill="#cfd8d2"/><rect x="10" y="44" width="44" height="10" rx="5" fill="#b4c1b9"/><rect x="16" y="20" width="32" height="22" rx="8" fill="#13302a"/><circle cx="25" cy="30" r="4.2" fill="#7fe0a0"/><circle cx="39" cy="30" r="4.2" fill="#7fe0a0"/><path d="M27 36q5 3 10 0" stroke="#7fe0a0" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="18" cy="49" r="2" fill="#f2b632"/><circle cx="46" cy="49" r="2" fill="#f2b632"/></svg>` },
+};
+const charSvg = () => (CHARS[store.char] || CHARS.capi).svg;
+
 const EMO = {'.':'', g:'🌾', a:'', '~':'', '#':'🪨', s:'🌱', T:'🌳', F:'🔥'};
 const CLS = {'.':'c-dot', g:'c-g', a:'c-a', '~':'c-w', '#':'c-r', s:'c-s', T:'c-T', F:'c-F'};
 
@@ -379,28 +459,36 @@ let canStore = false;
 try { localStorage.setItem('ciclovivo:test','1'); localStorage.removeItem('ciclovivo:test'); canStore = true; } catch(e){}
 const save = () => { try { localStorage.setItem('ciclovivo:v1', JSON.stringify(store)); } catch(e){} };
 
-// Código de progresso: 8 fases x 2 bits de estrelas + última fase (3 bits) + verificação (5 bits) = 5 caracteres
+// Código de progresso
+// v2 (9 caracteres): 16 fases x 2 bits de estrelas + última fase (4 bits) + verificação (5 bits)
+// v1 (5 caracteres, versões até 1.1): 8 fases — continua sendo aceito
 const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-function check(n){ let ck = 7; for (let i=0;i<19;i++) ck = (ck*3 + ((n>>i)&1) + i) % 32; return ck; }
+const bitAt = (n, i) => Math.floor(n / 2**i) % 2;
+function check1(n){ let ck = 7; for (let i=0;i<19;i++) ck = (ck*3 + bitAt(n,i) + i) % 32; return ck; }
+function check2(n){ let ck = 11; for (let i=0;i<36;i++) ck = (ck*3 + bitAt(n,i) + i) % 32; return ck; }
 function makeCode(){
   let n = 0;
-  E.LEVELS.forEach((L,i) => { n |= ((store.stars[L.id]||0)&3) << (2*i); });
-  n |= (((store.last||1)-1)&7) << 16;
-  let v = n*32 + check(n), s = '';
-  for (let i=0;i<5;i++){ s = ALPH[v%32] + s; v = Math.floor(v/32); }
-  return 'CV-' + s;
+  E.LEVELS.slice(0,16).forEach((L,i) => { n += ((store.stars[L.id]||0)&3) * 4**i; });
+  n += (((store.last||1)-1) & 15) * 2**32;
+  let v = n*32 + check2(n), s = '';
+  for (let i=0;i<9;i++){ s = ALPH[v%32] + s; v = Math.floor(v/32); }
+  return 'CV-' + s.slice(0,4) + '-' + s.slice(4);
 }
 function readCode(txt){
   let s = String(txt||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
-  if (s.length===7 && s.startsWith('CV')) s = s.slice(2);
-  if (s.length!==5) return null;
+  if ((s.length===7 || s.length===11) && s.startsWith('CV')) s = s.slice(2);
+  if (s.length!==5 && s.length!==9) return null;
   let v = 0;
   for (const c of s){ const k = ALPH.indexOf(c); if (k<0) return null; v = v*32 + k; }
-  const n = Math.floor(v/32);
-  if (v%32 !== check(n) || n >= (1<<19)) return null;
-  const stars = {};
-  E.LEVELS.forEach((L,i) => { const st = (n >> (2*i)) & 3; if (st) stars[L.id] = st; });
-  return { stars, last: ((n>>16)&7) + 1 };
+  const n = Math.floor(v/32), stars = {};
+  if (s.length === 5){
+    if (v%32 !== check1(n) || n >= 2**19) return null;
+    E.LEVELS.slice(0,8).forEach((L,i) => { const st = Math.floor(n / 4**i) % 4; if (st) stars[L.id] = st; });
+    return { stars, last: Math.floor(n / 2**16) % 8 + 1 };
+  }
+  if (v%32 !== check2(n) || n >= 2**36) return null;
+  E.LEVELS.slice(0,16).forEach((L,i) => { const st = Math.floor(n / 4**i) % 4; if (st) stars[L.id] = st; });
+  return { stars, last: Math.floor(n / 2**32) % 16 + 1 };
 }
 const doneCount = () => E.LEVELS.filter(L => store.stars[L.id]>0).length;
 const lastDoneIdx = () => { let k = -1; E.LEVELS.forEach((L,i) => { if (store.stars[L.id]>0) k = i; }); return k; };
@@ -437,6 +525,30 @@ const HINTS = {
   8: { h: ['Primeiro o aceiro: molhe a faixa de capim do meio antes do fogo (a cada 4 ações). Só depois plante na margem do rio.',
            '🔁 3× (regar, andar, andar). Depois: esquerda, andar, esquerda. Por fim 🔁 6× (plantar, andar).'],
        sol: { main: [['R',3,['G','A','A']],'E','A','E',['R',6,['P','A']]] } },
+  9: { h: ['Só 5 sementes para 7 lugares. Plante apenas onde a terra encosta no rio.',
+           'Dentro de 🔁 7×: ❓ se "solo úmido aqui" → 🌱 plantar. Depois do ❓: andar.'],
+       sol: { main: [['R',7,[['S','umido',['P']],'A']]] } },
+  10: { h: ['O fogo bloqueia a trilha e vai queimar a mata de cima no fim do dia. Apague cada foco antes de passar.',
+            'Dentro de 🔁 8×: ❓ se "fogo à frente" → 💧 regar. Depois do ❓: andar.'],
+        sol: { main: [['R',8,[['S','fogo',['G']],'A']]] } },
+  11: { h: ['São 4 lados iguais. Os 4 cantos ficam longe da água: regue cada canto antes de plantar o lado.',
+            '🔁 4× por fora: 💧 regar, depois 🔁 4× (plantar, andar), depois virar à direita.'],
+        sol: { main: [['R',4,['G',['R',4,['P','A']],'D']]] } },
+  12: { h: ['As fileiras do meio ficam longe dos rios. Regue só onde o solo estiver seco.',
+            'F1: 🔁 5× (❓ se solo seco → regar; plantar; andar). Principal: 🔁 2× (F1, direita, andar, direita, F1, esquerda, andar, esquerda).'],
+        sol: { main: [['R',2,['F','D','A','D','F','E','A','E']]], f1: [['R',5,[['S','seco',['G']],'P','A']]] } },
+  13: { h: ['Na margem de cima e na de baixo há focos de fogo no caminho. A fileira do meio fica vazia.',
+            'F1: 🔁 7× (❓ se fogo à frente → regar; plantar; andar). Principal: F1, direita, andar, andar, direita, F1.'],
+        sol: { main: ['F','D','A','A','D','F'], f1: [['R',7,[['S','fogo',['G']],'P','A']]] } },
+  14: { h: ['As árvores da borda (a fileira de cima e a coluna da esquerda da mata) precisam estar molhadas antes da 8ª ação.',
+            'Regue, ande 2 vezes, vire à esquerda, regue, ande 2 vezes, regue.'],
+        sol: { main: ['G','A','A','E','G','A','A','G'] } },
+  15: { h: ['Há 12 sementes e exatamente 12 lugares úmidos: ao lado do rio ou de uma árvore.',
+            'F1: 🔁 5× (❓ se solo úmido → plantar; andar). Principal: 🔁 2× (F1, direita, andar, direita, F1, esquerda, andar, esquerda).'],
+        sol: { main: [['R',2,['F','D','A','D','F','E','A','E']]], f1: [['R',5,[['S','umido',['P']],'A']]] } },
+  16: { h: ['Ordem: 1) molhe o capim de cima (o fogo chega nele na 10ª ação); 2) plante a fileira seca regando; 3) plante a margem do rio.',
+            '🔁 4× (regar, andar, andar). Esquerda, andar, esquerda. F1 = 🔁 7× (❓ se seco → regar; plantar; andar). F1. Direita, andar, direita. F1.'],
+        sol: { main: [['R',4,['G','A','A']],'E','A','E','F','D','A','D','F'], f1: [['R',7,[['S','seco',['G']],'P','A']]] } },
 };
 const toNodes = list => (list||[]).map(x => {
   if (typeof x === 'string') return { id: nextId++, t: x };
@@ -444,9 +556,13 @@ const toNodes = list => (list||[]).map(x => {
   return t === 'R' ? { id: nextId++, t, n: v, body: toNodes(body) } : { id: nextId++, t, c: v, body: toNodes(body) };
 });
 const strip = list => JSON.stringify((list||[]).map(function f(b){ return { t:b.t, n:b.n, c:b.c, body: b.body ? b.body.map(f) : undefined }; }));
+// Limita a ★★ só se a solução foi colocada pelo botão da dica e o programa continua igual a ela
 function usedSolution(){
-  const H = HINTS[lvl().id]; if (!H) return false;
-  return strip(main) === strip(toNodes(H.sol.main)) && strip(f1) === strip(toNodes(H.sol.f1||[]));
+  const H = HINTS[lvl().id], id = lvl().id;
+  if (!H || !(store.solUsed && store.solUsed[id])) return false;
+  const same = strip(main) === strip(toNodes(H.sol.main)) && strip(f1) === strip(toNodes(H.sol.f1||[]));
+  if (!same){ delete store.solUsed[id]; save(); }
+  return same;
 }
 function hintLevel(){ return (store.hints && store.hints[lvl().id]) || 0; }
 function setHintLevel(n){ store.hints = store.hints || {}; store.hints[lvl().id] = Math.max(hintLevel(), n); save(); }
@@ -473,6 +589,7 @@ function showHints(step){
   const so = $('hSol'); if (so) so.onclick = () => showHints(3);
   const u = $('hUse'); if (u) u.onclick = () => {
     snapshot(); main = toNodes(H.sol.main); f1 = toNodes(H.sol.f1||[]); tab = 'main'; target = null;
+    store.solUsed = store.solUsed || {}; store.solUsed[lvl().id] = true; save();
     changed(); closeModal(); $('status').textContent = 'Solução colocada. Aperte ▶ para ver funcionando.';
   };
 }
@@ -517,6 +634,7 @@ function renderLevels(){
     b.onclick = () => { if (!unlocked(i)) { $('status').textContent = '🔒 Complete a fase anterior primeiro.'; return; } loadLevel(i); };
     el.appendChild(b);
   });
+  const on = el.querySelector('.on'); if (on) el.scrollLeft = on.offsetLeft - el.clientWidth/2 + on.offsetWidth/2;
 }
 
 function renderInfo(st){
@@ -549,13 +667,17 @@ function drawFrame(f){
     const moist = plant && !wet.has(y*W+x) && (isMoistSrc(x-1,y)||isMoistSrc(x+1,y)||isMoistSrc(x,y-1)||isMoistSrc(x,y+1));
     html += `<div class="t ${CLS[c]} ${c==='F'?'F':''} ${wet.has(y*W+x)?'wet':''} ${moist?'moist':''}"><span>${EMO[c]}</span></div>`;
   }
-  html += `<div class="bot" id="bot"><span class="arr"></span><span class="face">🤖</span></div>`;
+  html += `<div class="bot" id="bot"><span class="arr"></span><span class="face">${charSvg()}</span></div>`;
   board.innerHTML = html;
   placeBot(f.robot, W, H);
   renderInfo(f);
 }
+let lastPos = '';
 function placeBot(r, W, H){
   const bot = $('bot'), board = $('board');
+  const pos = r.x + ',' + r.y;
+  if (running && lastPos && pos !== lastPos){ bot.classList.remove('hop'); void bot.offsetWidth; bot.classList.add('hop'); }
+  lastPos = pos;
   const pad = 6, gap = 3, inner = board.clientWidth - pad*2, size = (inner - gap*(W-1))/W;
   bot.style.width = bot.style.height = size+'px';
   bot.style.left = (pad + r.x*(size+gap))+'px';
@@ -570,7 +692,9 @@ function blockEl(b, parentList){
   let label = p.l;
   if (b.t==='R') label = '🔁 repetir';
   if (b.t==='S') label = '❓ se';
-  head.innerHTML = `<span>${label}</span>`;
+  head.innerHTML = `<span class="grip" aria-label="arrastar">⠿</span><span>${label}</span>`;
+  head._block = b; head._list = parentList;
+  head.addEventListener('pointerdown', e => startMoveDrag(e, b, parentList, head));
   if (b.t==='R'){
     const st = document.createElement('span'); st.className='stepper';
     st.innerHTML = `<button aria-label="menos">−</button><b>${b.n}×</b><button aria-label="mais">+</button>`;
@@ -591,10 +715,11 @@ function blockEl(b, parentList){
     parentList.splice(parentList.indexOf(b),1);
     if (target && (target===b.body || contains(b,target))) target = null; changed(); };
   head.appendChild(x);
-  if (!b.body) return head;
+  if (!b.body) { head._outer = head; return head; }
   const cont = document.createElement('div');
   cont.className = 'cont ' + (b.t==='R'?'ctlc':'senc') + (target===b.body?' target':'');
-  head.onclick = () => { if (running) return; target = target===b.body ? null : b.body; renderProg(); };
+  cont._block = b; head._outer = cont;
+  head.onclick = e => { if (running || suppressClick || e.target.closest('.grip')) return; target = target===b.body ? null : b.body; renderProg(); };
   cont.appendChild(head);
   const inner = document.createElement('div'); inner.className='inner';
   renderList(b.body, inner);
@@ -603,7 +728,8 @@ function blockEl(b, parentList){
 }
 function contains(b, list){ if (!b.body) return false; if (b.body===list) return true; return b.body.some(c => contains(c,list)); }
 function renderList(list, el){
-  if (!list.length){ const e = document.createElement('div'); e.className='empty'; e.textContent = el.classList.contains('inner') ? 'vazio — toque no cabeçalho para inserir aqui' : 'Toque nos blocos abaixo para montar o programa'; el.appendChild(e); }
+  el._list = list;
+  if (!list.length){ const e = document.createElement('div'); e.className='empty'; e.textContent = el.classList.contains('inner') ? 'vazio — arraste blocos para cá' : 'Arraste ou toque nos blocos abaixo para montar o programa'; el.appendChild(e); }
   for (const b of list) el.appendChild(blockEl(b, list));
 }
 function renderProg(){
@@ -613,7 +739,7 @@ function renderProg(){
   $('tMain').className = 'tab' + (tab==='main'?' on':'');
   $('tF1').className = 'tab' + (tab==='f1'?' on':'');
   $('tF1').style.display = lvl().blocks.includes('F') ? '' : 'none';
-  $('hintTarget').textContent = target ? '➜ Inserindo dentro do bloco destacado (toque no cabeçalho de novo para sair)' : (lvl().blocks.some(t=>t==='R'||t==='S') ? 'Dica: toque no cabeçalho de 🔁 ou ❓ para colocar blocos dentro dele.' : '');
+  $('hintTarget').textContent = target ? '➜ Tocar num bloco coloca dentro do destacado (toque no cabeçalho dele de novo para sair). Ou arraste para onde quiser.' : 'Arraste pelo ⠿ para mudar a ordem ou colocar dentro de 🔁 e ❓. Arraste para fora para apagar.';
   const code = E.toCode(main, f1).replace(/\b(for|in|range|if|def|pass)\b/g,'<span class="k">$1</span>');
   $('code').innerHTML = code || '# vazio';
   $('codeWrap').style.display = store.mode==='eng' ? '' : 'none';
@@ -624,17 +750,135 @@ function renderPalette(){
   for (const t of lvl().blocks){
     const p = PAL[t], b = document.createElement('button');
     b.className = 'pal ' + p.c; b.textContent = p.l;
-    b.onclick = () => add(t);
+    b.onclick = () => { if (suppressClick) return; add(t); };
+    b.addEventListener('pointerdown', e => startNewDrag(e, t, b));
     el.appendChild(b);
   }
 }
+function newBlock(t){
+  const b = {id: nextId++, t};
+  if (t==='R'){ b.n = 2; b.body = []; }
+  if (t==='S'){ b.c = lvl().blocks.includes('G') ? 'seco' : 'umido'; b.body = []; }
+  return b;
+}
+
+// ---------------- Arrastar e soltar (mouse e toque, via Pointer Events) ----------------
+let drag = null, suppressClick = false;
+const dropline = document.createElement('div'); dropline.className = 'dropline';
+const trash = document.createElement('div'); trash.className = 'trash'; trash.textContent = '🗑 Solte fora do programa para apagar';
+document.body.append(dropline, trash);
+function startMoveDrag(e, b, list, head){
+  if (running || e.button > 0) return;
+  const onGrip = e.target.closest('.grip');
+  if (!onGrip && (e.pointerType !== 'mouse' || e.target.closest('button,select'))) return;
+  beginWatch(e, { kind: 'move', block: b, from: list, src: head._outer || head, label: head });
+}
+function startNewDrag(e, t, btn){
+  if (running || e.button > 0) return;
+  beginWatch(e, { kind: 'new', t, label: btn });
+}
+function beginWatch(e, info){
+  drag = Object.assign(info, { sx: e.clientX, sy: e.clientY, started: false, drop: null });
+  window.addEventListener('pointermove', onDragMove, { passive: false });
+  window.addEventListener('pointerup', onDragEnd);
+  window.addEventListener('pointercancel', onDragCancel);
+}
+function liftDrag(){
+  drag.started = true;
+  const g = drag.label.cloneNode(true);
+  g.classList.add('ghost'); g.querySelectorAll('.x,.stepper button,select').forEach(n => n.remove());
+  g.style.width = Math.min(drag.label.getBoundingClientRect().width, 260) + 'px';
+  document.body.appendChild(g); drag.ghost = g;
+  if (drag.src) drag.src.classList.add('dragging');
+  document.body.classList.add('dnd');
+  if (drag.kind === 'move') trash.style.display = 'block';
+}
+function listChildren(listEl){ return [...listEl.children].filter(c => c._block); }
+function findDrop(x, y){
+  const el = document.elementFromPoint(x, y);
+  const prog = $('prog');
+  if (!el || !prog.contains(el)) return drag.kind === 'move' ? { remove: true } : null;
+  let listEl = el.closest('.inner, .prog');
+  if (!listEl || !listEl._list) return null;
+  const list = listEl._list;
+  if (drag.kind === 'move' && (list === drag.block.body || contains(drag.block, list))) return null;
+  const kids = listChildren(listEl);
+  let index = kids.length;
+  for (let i = 0; i < kids.length; i++){ const r = kids[i].getBoundingClientRect(); if (y < r.top + r.height/2){ index = i; break; } }
+  return { list, listEl, index, kids };
+}
+function showDrop(d){
+  trash.classList.toggle('hot', !!(d && d.remove));
+  if (!d || d.remove){ dropline.style.display = 'none'; return; }
+  const lr = d.listEl.getBoundingClientRect();
+  let yy;
+  if (!d.kids.length) yy = lr.top + 8;
+  else if (d.index < d.kids.length) yy = d.kids[d.index].getBoundingClientRect().top - 4;
+  else yy = d.kids[d.kids.length-1].getBoundingClientRect().bottom + 1;
+  Object.assign(dropline.style, { display: 'block', left: (lr.left + 6) + 'px', width: Math.max(40, lr.width - 12) + 'px', top: yy + 'px' });
+}
+let scrollTimer = null;
+function autoScroll(y){
+  clearInterval(scrollTimer); scrollTimer = null;
+  const edge = 70, inEdge = y < edge || y > innerHeight - edge;
+  if (!inEdge) drag.armed = true;          // só rola depois de sair da borda e voltar a ela
+  if (!drag.armed) return;
+  const dir = y < edge ? -1 : y > innerHeight - edge ? 1 : 0;
+  if (dir) scrollTimer = setInterval(() => { window.scrollBy(0, dir * 10); if (drag && drag.started){ drag.drop = findDrop(drag.lx, drag.ly); showDrop(drag.drop); } }, 16);
+}
+function onDragMove(e){
+  if (!drag) return;
+  if (!drag.started){
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+    liftDrag();
+  }
+  e.preventDefault();
+  drag.lx = e.clientX; drag.ly = e.clientY;
+  drag.ghost.style.left = (e.clientX - 20) + 'px';
+  drag.ghost.style.top = (e.clientY - 22) + 'px';
+  drag.drop = findDrop(e.clientX, e.clientY);
+  showDrop(drag.drop);
+  autoScroll(e.clientY);
+}
+function cleanupDrag(){
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragEnd);
+  window.removeEventListener('pointercancel', onDragCancel);
+  clearInterval(scrollTimer); scrollTimer = null;
+  if (drag){ if (drag.ghost) drag.ghost.remove(); if (drag.src) drag.src.classList.remove('dragging'); }
+  dropline.style.display = 'none'; trash.style.display = 'none'; trash.classList.remove('hot');
+  document.body.classList.remove('dnd');
+  drag = null;
+}
+function onDragCancel(){ cleanupDrag(); }
+function onDragEnd(){
+  const d = drag;
+  if (!d || !d.started){ cleanupDrag(); return; }
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
+  const drop = d.drop;
+  cleanupDrag();
+  if (!drop) return;
+  if (d.kind === 'new' && d.t === 'F' && drop.list === f1 && store.mode === 'exp'){ $('status').textContent = 'F1 chamando F1 é recursão — tente no modo Engenheiro!'; return; }
+  snapshot();
+  if (d.kind === 'move'){
+    const oldIdx = d.from.indexOf(d.block);
+    d.from.splice(oldIdx, 1);
+    if (target && (target === d.block.body || contains(d.block, target)) && drop.remove) target = null;
+    if (drop.remove){ $('status').textContent = 'Bloco apagado. Use ↶ para desfazer.'; changed(); return; }
+    let idx = drop.index;
+    if (drop.list === d.from && oldIdx < idx) idx--;
+    drop.list.splice(idx, 0, d.block);
+  } else {
+    drop.list.splice(drop.index, 0, newBlock(d.t));
+  }
+  changed();
+}
+
 function add(t){
   if (running) return;
   if (t==='F' && tab==='f1' && store.mode==='exp') { $('status').textContent = 'F1 chamando F1 é recursão — tente no modo Engenheiro!'; return; }
   snapshot();
-  const b = {id: nextId++, t};
-  if (t==='R'){ b.n = 2; b.body = []; }
-  if (t==='S'){ b.c = 'seco'; b.body = []; }
+  const b = newBlock(t);
   (target || root()).push(b);
   if (b.body) target = b.body;
   changed();
@@ -731,7 +975,7 @@ function saveModal(){
     <div class="col"><button class="btn sec" id="copyCode">Copiar código</button></div>
     <hr style="border:0;border-top:1px solid #e0d8c4;margin:14px 0">
     <p class="small" style="margin:0 0 6px">Tem um código? Digite aqui:</p>
-    <input id="codeIn" maxlength="9" placeholder="CV-XXXXX" autocomplete="off" aria-label="Código de progresso">
+    <input id="codeIn" maxlength="16" placeholder="CV-XXXX-XXXXX" autocomplete="off" aria-label="Código de progresso">
     <div class="col"><button class="btn go" id="loadCode">Carregar progresso</button><button class="btn sec" id="closeM">Fechar</button></div>
     <p class="small" id="codeMsg"></p>`);
   $('copyCode').onclick = async () => { try { await navigator.clipboard.writeText(makeCode()); $('copyCode').textContent = 'Copiado ✓'; } catch(e){ $('copyCode').textContent = 'Anote o código acima'; } };
@@ -747,7 +991,27 @@ function saveModal(){
 }
 $('saveBtn').onclick = saveModal;
 
+function renderCharBtn(){ $('charBtn').innerHTML = charSvg(); }
+function charPicker(then){
+  let pick = store.char || 'capi';
+  const draw = () => {
+    showModal(`<h3>Com quem você vai jogar?</h3><p class="small" style="margin:0">Você pode trocar depois, tocando no personagem lá em cima.</p>
+      <div class="chars">${Object.entries(CHARS).map(([k,c]) => `<button class="char ${k===pick?'on':''}" data-k="${k}">${c.svg}<b>${c.nome}</b><small>${c.tipo}<br>${c.txt}</small></button>`).join('')}</div>
+      <div class="col"><button class="btn go" id="charOk">Jogar com ${CHARS[pick].nome}</button></div>`);
+    document.querySelectorAll('.char').forEach(b => b.onclick = () => { pick = b.dataset.k; draw(); });
+    $('charOk').onclick = () => {
+      store.char = pick; save(); renderCharBtn(); closeModal();
+      if (lastFrame) drawFrame(lastFrame);
+      if (then) then();
+    };
+  };
+  draw();
+}
+$('charBtn').onclick = () => { if (!running) charPicker(); };
+
 function welcome(){
+  if (!store.char){ charPicker(welcome); return; }
+  renderCharBtn();
   const n = doneCount();
   if (!n){ loadLevel(0); return; }
   const ni = nextIdx(), ld = lastDoneIdx(), allDone = n === E.LEVELS.length;

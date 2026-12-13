@@ -62,9 +62,18 @@ No Xcode: target **App → Signing & Capabilities** → marcar *Automatically ma
 
 Com Apple ID gratuito, o app instalado vale por 7 dias e só no seu aparelho. Para turmas, use o PWA (item 1) ou TestFlight, que exige o Apple Developer Program.
 
+## Desenvolvimento
+
+- O motor do jogo (regras, fases) fica em `src/engine.js`. Depois de mudar, rode `npm run build` para copiá-lo para `www/index.html`.
+- `npm test` confere que todas as fases têm solução dentro do par e que os atalhos falham.
+- Ao publicar uma versão nova do jogo, aumente o número em `www/sw.js`.
+
 ## Estrutura
 
 ```
+src/engine.js        motor determinístico e as 16 fases
+tests/test.js        testes das fases e das soluções das dicas
+scripts/build.py     injeta o motor no www/index.html
 www/                 o jogo (HTML único + fontes + ícones + manifest + service worker)
 android/             projeto Android gerado pelo Capacitor 8
 ios/                 projeto iOS (Swift Package Manager)

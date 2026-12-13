@@ -1,11 +1,13 @@
 {
   "name": "ciclo-vivo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Ciclo Vivo — jogo de programação e regeneração ambiental",
   "scripts": {
     "sync": "cap sync android",
     "servir": "npx http-server www -p 8080",
-    "ios": "cap copy ios && cap open ios"
+    "ios": "cap copy ios && cap open ios",
+    "test": "node tests/test.js",
+    "build": "python3 scripts/build.py"
   },
   "keywords": [],
   "author": "",
